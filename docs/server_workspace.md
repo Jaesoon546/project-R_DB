@@ -7,7 +7,7 @@
 | 터널 열기 | 내 PC의 WSL | SSH → Windows 브라우저에서 서버 RStudio 접속 |
 | 전처리 실습 | 서버의 내 홈 폴더 | 원본 CSV 3개 → 개인 작업 폴더의 통합 CSV와 감사 기록 |
 | DB 데이터 분석 | 서버의 RStudio | MySQL 테이블 조회 → R 데이터프레임 |
-| 공용 DB 첫 적재 | 서버의 SSH 셸, 관리자·적재 계정 | 검증한 통합 CSV → 공용 MySQL 테이블 |
+| 공용 DB 적재·교체 | 서버의 SSH 셸, 관리자·적재 계정 | 검증한 통합 CSV → 공용 MySQL 테이블 |
 
 ## 1. 로컬 WSL에서 서버에 접속
 
@@ -117,8 +117,8 @@ with(ready_csv, table(source, diabetes))
 
 | 검증 항목 | 기존 기준 결과 |
 |---|---:|
-| 전체 병합본 `merged_all.csv` | 259,736행 |
-| 이진 분석본 `merged_analysis_ready.csv` | 255,088행 |
+| 전체 병합본 `merged_all.csv` | 259,736행 × 18열 |
+| 이진 분석본 `merged_analysis_ready.csv` | 255,088행 × 18열 |
 | 제외 | BRFSS 전당뇨 4,631 · Mendeley BMI 6 · Pima BMI 0인 11 |
 | 학습/평가 분할 | 팀 회의 후 결정 |
 
@@ -128,10 +128,10 @@ with(ready_csv, table(source, diabetes))
 setwd("~/work/project-R_DB")
 paths <- file.path("data/processed", c("merged_all.csv", "merged_analysis_ready.csv"))
 stopifnot(all(file.exists(paths)))
-setNames(vapply(paths, function(path) nrow(read.csv(path)), integer(1)), basename(paths))
+sapply(setNames(paths, basename(paths)), function(path) dim(read.csv(path)))
 ```
 
-결과가 전체 259,736행과 이진 분석 255,088행이면 [공용 DB 조회](#3-rstudio에서-공용-db의-전처리본-조회)로 진행합니다. 공용 DB에 통합본이 아직 없다면 [관리자 첫 적재](#4-통합-테이블이-아직-비어-있는-경우에만-첫-적재)를 확인합니다.
+결과가 전체 259,736행과 이진 분석 255,088행이고 두 파일 모두 18열이면 [공용 DB 조회](#3-rstudio에서-공용-db의-전처리본-조회)로 진행합니다. 이전 5열 테이블을 사용 중이거나 공용 DB에 통합본이 아직 없다면 [관리자 적재·교체](#4-공용-db-적재와-교체)를 확인합니다.
 
 ## 3. RStudio에서 공용 DB의 전처리본 조회
 
@@ -161,7 +161,7 @@ with(ready_db, table(source, diabetes))
 nrow(all_db)
 ```
 
-`ready_db`는 검정 및 모델링용 결과, `all_db`는 전당뇨·BMI 결측 행과 원본 라벨을 포함한 감사용 결과입니다. 기존 기준 데이터가 적재되어 있으면 두 결과의 행 수는 각각 255,088과 259,736입니다. `pima_db`처럼 출처를 지정하면 DB에서 필터링합니다. 동일 버전의 개인 전처리 결과와 DB 결과는 `source`와 `source_row`로 대조할 수 있습니다.
+`ready_db`는 검정 및 모델링용 결과이며, 출처에서 제공하지 않는 항목은 결측으로 남습니다. `all_db`는 전당뇨·BMI 결측 행과 원본 라벨을 포함한 감사용 결과입니다. 기존 기준 데이터가 적재되어 있으면 두 결과의 행 수는 각각 255,088과 259,736입니다. `pima_db`처럼 출처를 지정하면 DB에서 필터링합니다. 동일 버전의 개인 전처리 결과와 DB 결과는 `source`와 `source_row`로 대조할 수 있습니다.
 
 예시로 서버 DB에서 가져온 Pima 데이터로 BMI 평균 차이를 확인합니다.
 
@@ -169,19 +169,9 @@ nrow(all_db)
 t.test(bmi ~ diabetes, data = pima_db)
 ```
 
-## 4. 통합 테이블이 아직 비어 있는 경우에만 첫 적재
+## 4. 공용 DB 적재와 교체
 
-이 단계는 관리자 또는 적재 담당자가 서버의 SSH 셸에서 한 번 수행합니다. 공용 데이터에 쓰기 전에는 앞의 기본 전처리로 두 CSV를 생성하고 행 수를 확인합니다. 전처리 규칙을 바꿔 만든 실습 결과는 개인 폴더에서 사용합니다.
-
-1. [MySQL 적재 가이드](data_workflow.md#3-mysql에-첫-적재)에 따라 실제 대상 DB를 확인하고 관리 계정으로 `sql/diabetes_integration.sql`을 적용합니다. MySQL CLI의 호스트·계정·DB는 셸에서 지정합니다. `~/.Renviron`은 R이 읽는 파일입니다.
-2. 두 테이블이 이미 있다면 `SHOW CREATE TABLE diabetes_analysis_ready;`로 구조를 확인합니다. 이전 버전의 필수 `split` 열이 남아 있으면 현재 기준 스키마와 다릅니다. 운영 데이터가 있는 경우 테이블 변경 전에 적재 담당자가 전환 범위를 확인합니다.
-3. 두 테이블이 현재 구조이고 비어 있다면 SELECT·INSERT 권한이 있는 적재 계정의 R 환경에서 서버 셸로 아래 명령을 실행합니다. 적재 후에는 [확인 SQL](data_workflow.md#적재-확인-sql)로 건수를 확인합니다.
-
-```bash
-cd ~/work/project-R_DB
-Rscript R/preprocessing.R
-Rscript scripts/mysql_workflow.R load
-```
+기존 `diabetes_db`에는 구버전 테이블이 있으므로 관리자는 [운영 DB 교체 절차](data_workflow.md#운영-db의-기존-테이블-교체)를 따른다. R로 18열 CSV를 생성하고 `stage`로 검증한 뒤 `promote`로 교체한다. 조회 계정은 교체 후 기존 테이블 이름으로 접속한다.
 
 ## 연결 확인
 
@@ -190,4 +180,4 @@ Rscript scripts/mysql_workflow.R load
 | 브라우저에서 페이지가 열리지 않음 | WSL 터널이 살아 있는지 확인. 서버 SSH 셸에서 `curl -I http://127.0.0.1:8787`로 RStudio 서비스 응답 확인 |
 | `Access denied` | RStudio를 재시작했는지, MySQL 계정의 해당 DB 접속·조회 권한이 있는지 확인 |
 | `Table … doesn't exist` 또는 0행 | 접속 DB명 확인 후 적재 담당자가 테이블 및 적재 상태 확인 |
-| 기존 `split` 열로 적재 중단 | `SHOW CREATE TABLE` 결과를 적재 담당자에게 전달 |
+| 조회 시 새 열을 찾을 수 없음 | 기존 테이블 버전인지 확인하고 적재 담당자에게 전달 |

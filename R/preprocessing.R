@@ -4,7 +4,7 @@
 #
 # 결과
 #   data/processed/merged_all.csv             전체 259,736행 (BMI·이진 라벨 결측 포함)
-#   data/processed/merged_analysis_ready.csv  연령대·BMI·이진 라벨이 모두 있는 255,088행
+#   data/processed/merged_analysis_ready.csv  연령대·성별·BMI·이진 라벨이 모두 있는 255,088행
 #   data/processed/audit/                     출처별 정제 CSV, 감사 기록, Mendeley 검토 플래그
 # 학습/평가 분할은 팀 회의에서 정한 뒤 추가합니다.
 
@@ -149,13 +149,39 @@ build_merged <- function(audit_dir = AUDIT_DIR) {
   )
 
   merged <- rbind(b, m, p)
+  stopifnot(all(brfss$Sex %in% 0:1), all(mend$gender %in% c("Female", "Male")))
+  details <- rbind(
+    data.frame(source = "brfss2015", source_row = brfss$source_row, age_years = NA_integer_,
+               sex = c("Female", "Male")[brfss$Sex + 1L], hypertension = brfss$HighBP,
+               glucose = NA_real_, glucose_measure = NA_character_, stroke = brfss$Stroke,
+               family_diabetes = NA_integer_, diabetes_pedigree = NA_real_,
+               family_hypertension = NA_integer_, systolic_bp = NA_real_,
+               diastolic_bp = NA_real_),
+    data.frame(source = "mendeley", source_row = mend$source_row, age_years = mend$age,
+               sex = mend$gender, hypertension = mend$hypertensive, glucose = mend$glucose,
+               glucose_measure = "diabd_recorded", stroke = mend$stroke,
+               family_diabetes = mend$family_diabetes, diabetes_pedigree = NA_real_,
+               family_hypertension = mend$family_hypertension, systolic_bp = mend$systolic_bp,
+               diastolic_bp = mend$diastolic_bp),
+    data.frame(source = "pima", source_row = pima$source_row, age_years = pima$age_years,
+               sex = "Female", hypertension = NA_integer_, glucose = pima$glucose_ogtt,
+               glucose_measure = "pima_ogtt", stroke = NA_integer_,
+               family_diabetes = NA_integer_, diabetes_pedigree = pima$diabetes_pedigree,
+               family_hypertension = NA_integer_, systolic_bp = NA_real_,
+               diastolic_bp = pima$diastolic_bp)
+  )
+  keys <- c("source", "source_row")
+  stopifnot(identical(merged[keys], details[keys]))
+  merged <- cbind(merged, details[setdiff(names(details), keys)])
+  merged$diabetes_class <- ifelse(is.na(merged$diabetes), "prediabetes",
+                                  ifelse(merged$diabetes == 1L, "diabetes", "negative"))
   stopifnot(
     !anyDuplicated(merged[c("source", "source_row")]),
     !anyNA(merged$age_group), all(merged$age_group %in% AGE_CODES)
   )
-  ready <- merged[complete.cases(merged[c("age_group", "bmi", "diabetes")]),
-                  c("source", "source_row", "age_group", "bmi", "diabetes")]
-  stopifnot(!anyNA(ready), all(ready$diabetes %in% 0:1),
+  required <- c("age_group", "sex", "bmi", "diabetes")
+  ready <- merged[complete.cases(merged[required]), ]
+  stopifnot(!anyNA(ready[required]), all(ready$diabetes %in% 0:1),
             all(tapply(ready$diabetes, ready$source, function(v) length(unique(v))) == 2))
   list(all = merged, ready = ready)
 }
@@ -167,9 +193,18 @@ main <- function() {
   write_out(out$all,   file.path(OUT_DIR, "merged_all.csv"))
   write_out(out$ready, file.path(OUT_DIR, "merged_analysis_ready.csv"))
 
-  # 다시 읽어 저장한 값과 같은지 확인
-  back <- read.csv(file.path(OUT_DIR, "merged_analysis_ready.csv"))
-  stopifnot(nrow(back) == nrow(out$ready), isTRUE(all.equal(back, out$ready, check.attributes = FALSE)))
+  coverage <- do.call(rbind, lapply(split(out$ready, out$ready$source), function(part) {
+    fields <- setdiff(names(part), c("source", "source_row"))
+    data.frame(source = part$source[1L], column = fields, rows = nrow(part),
+               available = unname(colSums(!is.na(part[fields]))))
+  }))
+  write_out(coverage, file.path(AUDIT_DIR, "coverage.csv"))
+
+  for (name in names(out)) {
+    file <- if (name == "all") "merged_all.csv" else "merged_analysis_ready.csv"
+    back <- read.csv(file.path(OUT_DIR, file), na.strings = c("", "NA"))
+    stopifnot(isTRUE(all.equal(back, out[[name]], check.attributes = FALSE)))
+  }
 
   cat("Merged rows:\n");   print(table(out$all$source))
   cat("Analysis rows:\n"); print(table(source = out$ready$source, diabetes = out$ready$diabetes))
