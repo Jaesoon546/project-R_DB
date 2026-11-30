@@ -1,5 +1,7 @@
 # 전처리 근거와 MySQL → R 실행 가이드
 
+WSL에서 접속하는 사용자는 [RStudio Server 작업 파이프라인](server_workspace.md)에서 시작합니다.
+
 저장소 루트에서 실행합니다. 원본은 `data/raw/`, 생성한 CSV는 `data/processed/`에 있습니다. 원본 세 파일은 Git에 등록되어 있으며, 생성본은 저장소의 기존 정책에 따라 스크립트로 재현합니다.
 
 ## 1. 참고 문헌과 적용 범위
@@ -59,7 +61,7 @@ mysql -h "$DB_HOST" -P "${DB_PORT:-3306}" -u "$DB_USER" -p "$DB_NAME" < sql/diab
 `DB_HOST`, `DB_PORT`, `DB_NAME`을 설정하고 적재 계정으로 `DB_USER`, `DB_PASSWORD`를 지정합니다. 서버에 등록된 권한 기준으로 적재 계정에는 두 테이블의 SELECT·INSERT, 분석 계정에는 SELECT가 필요합니다. 스키마 생성은 관리자 계정으로 진행합니다. RStudio Server에서는 개인 `.Renviron`에 값을 지정하고 세션을 다시 시작할 수 있습니다. 연결 정보는 저장소에 커밋하지 않습니다.
 
 ```bash
-cp .Renviron.example ~/.Renviron
+test -e ~/.Renviron || (umask 077; cp .Renviron.example ~/.Renviron)
 chmod 600 ~/.Renviron        # 공용 서버에서 다른 계정이 읽지 못하게
 nano ~/.Renviron             # DB_NAME, DB_USER, DB_PASSWORD 입력
 ```
