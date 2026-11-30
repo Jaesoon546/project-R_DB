@@ -9,7 +9,7 @@
 
 ## 팀원 빠른 시작
 
-[WSL → RStudio Server 작업 파이프라인](docs/server_workspace.md)에서 SSH 터널, 서버 개인 작업 사본, 원본 전처리, 공용 DB 조회 순서를 확인할 수 있습니다.
+[WSL → RStudio Server 작업 파이프라인](docs/server_workspace.md)에서 WSL의 SSH 키 경로 확인, 서버에서 비공개 저장소 클론, 원본 전처리, 공용 DB 조회 순서를 확인할 수 있습니다.
 
 [전처리 근거·MySQL 적재·R 분석 가이드](docs/data_workflow.md)에서 참고 문헌 8종, 변수 매핑, 권한, 실행 명령, 검증 SQL을 확인할 수 있습니다.
 
