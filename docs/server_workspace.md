@@ -1,6 +1,15 @@
-# WSL → SSH → RStudio Server 작업 파이프라인
+# WSL → SSH → RStudio Server 작업 가이드
 
-> 접속과 클론을 마친 뒤 최신 분석 테이블 네 개를 생성·적재·조회하려면 [출처별 분석본 가이드](ready_workflow.md#서버에서-적재하고-rstudio에서-읽기)를 따른다. 아래 18열 절차는 기존 병합본용이다.
+## 팀원 빠른 시작
+
+1. 집이나 학원의 **로컬 WSL**에서 본인 키와 서버 계정으로 [SSH 터널을 열고](#rstudio-브라우저용-터널-열기), Windows 브라우저에서 `http://localhost:8787`을 연다. 본인 서버 Linux 계정으로 로그인한다.
+2. 서버에서 개인 작업 사본 `~/work/project-R_DB`를 확인한다. 사본이 있으면 서버 SSH 셸에서 `git -C ~/work/project-R_DB pull --ff-only`를 실행한다. 첫 클론은 서버에서 `mkdir -p ~/work` 실행 후 `git clone https://github.com/Jaesoon546/project-R_DB.git ~/work/project-R_DB`로 진행한다.
+3. 서버의 [개인 환경 설정](#3-기존-병합본을-rstudio에서-조회)에 `DB_HOST=127.0.0.1`, `DB_PORT=3306`, `DB_NAME=diabetes_db`와 발급받은 MySQL 조회 계정을 설정한다. RStudio 세션을 재시작하고 DBI·RMariaDB가 설치되어 있는지 확인한다.
+4. [최신 분석본 조회 예제](ready_workflow.md#rstudio-팀원-조회)를 RStudio 콘솔에서 실행한다. DB 담당은 이 전에 [네 테이블 최초 적재·검증](ready_workflow.md#서버에서-적재하고-rstudio에서-읽기)을 확인한다. 팀원 한 명은 BRFSS 조회 결과를 [회의록](meeting_minutes.md)에 기록한다.
+
+## 접속 및 기존 병합본 참고
+
+아래 접속·터널 절차는 최신 분석본에도 적용된다. 기존 18열 병합본의 전처리·조회·교체는 2~4절에서 다룬다.
 
 **WSL에서 GCP 서버에 접속하고, 서버의 개인 폴더에서 GitHub 저장소를 클론합니다.** 브라우저에서 여는 RStudio의 R 세션은 GCP `project-diabetes`에서 실행됩니다. 서버의 R은 같은 서버의 MySQL에 `127.0.0.1:3306`으로 연결합니다.
 
@@ -42,7 +51,7 @@ ssh -i "$SERVER_KEY" -o IdentitiesOnly=yes -NT -o ExitOnForwardFailure=yes \
 
 터미널을 열어 둔 채 Windows 브라우저에서 <http://localhost:8787>을 열고 서버의 본인 Linux 계정으로 로그인합니다. 로컬 8787이 사용 중이면 `-L 127.0.0.1:8788:127.0.0.1:8787`로 바꾸고 <http://localhost:8788>을 엽니다. 포워딩의 마지막 포트는 서버의 RStudio 포트입니다.
 
-### GCP 서버에서 비공개 GitHub 저장소 클론
+### GCP 서버에서 SSH 방식으로 GitHub 저장소 클론
 
 **서버 SSH 셸**에서 먼저 기존 클론 여부를 확인합니다.
 
@@ -50,7 +59,7 @@ ssh -i "$SERVER_KEY" -o IdentitiesOnly=yes -NT -o ExitOnForwardFailure=yes \
 git -C "$HOME/work/project-R_DB" status --short --branch
 ```
 
-브랜치가 표시되면 그 작업 사본을 사용하고 [전처리](#2-rstudio에서-원본을-직접-전처리)로 이동합니다. 새 클론이 필요하면 서버가 GitHub에서 어떤 SSH 키로 인증되는지 먼저 확인합니다.
+브랜치가 표시되면 그 작업 사본을 사용하고 [팀원 빠른 시작](#팀원-빠른-시작)으로 이동합니다. 새 클론이 필요하면 서버가 GitHub에서 어떤 SSH 키로 인증되는지 먼저 확인합니다.
 
 ```bash
 ssh -T git@github.com
@@ -100,7 +109,7 @@ git status --short --branch
 ls -lh data/raw
 ```
 
-## 2. RStudio에서 원본을 직접 전처리
+## 2. 기존 병합본을 RStudio에서 전처리
 
 **서버 RStudio의 R 콘솔**에서 실행합니다. 이 단계에는 DB 계정이나 추가 R 패키지가 필요 없습니다.
 
@@ -122,7 +131,7 @@ with(ready_csv, table(source, diabetes))
 | 전체 병합본 `merged_all.csv` | 259,736행 × 18열 |
 | 이진 분석본 `merged_analysis_ready.csv` | 255,088행 × 18열 |
 | 제외 | BRFSS 전당뇨 4,631 · Mendeley BMI 6 · Pima BMI 0인 11 |
-| 학습/평가 분할 | 팀 회의 후 결정 |
+| 학습/평가 분할 | 기존 18열 파일에는 `split` 열이 없음 |
 
 전처리를 완료했다면 재실행 전에 생성 파일과 행 수를 확인합니다. 아래는 **RStudio 콘솔**에서 실행합니다.
 
@@ -133,9 +142,9 @@ stopifnot(all(file.exists(paths)))
 sapply(setNames(paths, basename(paths)), function(path) dim(read.csv(path)))
 ```
 
-결과가 전체 259,736행과 이진 분석 255,088행이고 두 파일 모두 18열이면 [공용 DB 조회](#3-rstudio에서-공용-db의-전처리본-조회)로 진행합니다. 이전 5열 테이블을 사용 중이거나 공용 DB에 통합본이 아직 없다면 [관리자 적재·교체](#4-공용-db-적재와-교체)를 확인합니다.
+결과가 전체 259,736행과 이진 분석 255,088행이고 두 파일 모두 18열이면 [공용 DB 조회](#3-기존-병합본을-rstudio에서-조회)로 진행합니다. 이전 5열 테이블을 사용 중이거나 공용 DB에 통합본이 아직 없다면 [관리자 적재·교체](#4-공용-db-적재와-교체)를 확인합니다.
 
-## 3. RStudio에서 공용 DB의 전처리본 조회
+## 3. 기존 병합본을 RStudio에서 조회
 
 서버의 **개인** `~/.Renviron`에 다음 키를 추가하거나 기존 값을 편집합니다. 기존 파일에 설정이 있으면 보존합니다. 파일 권한은 서버 셸에서 `chmod 600 ~/.Renviron`으로 설정할 수 있습니다. 조회할 DB명과 MySQL 조회 계정은 서버에서 발급받은 값을 사용합니다.
 
