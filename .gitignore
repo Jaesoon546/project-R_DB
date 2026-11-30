@@ -1,0 +1,10 @@
+.Renviron
+.Rhistory
+.RData
+.Rproj.user/
+*.pem
+*.key
+data/processed/*
+!data/processed/.gitkeep
+results/*
+!results/.gitkeep
