@@ -20,11 +20,11 @@ load_data <- function(con) {
   common <- c("source", "source_row", "age_group", "bmi")
   stopifnot(
     identical(names(all), c(common, "source_diabetes_status", "diabetes")),
-    identical(names(ready), c(common, "diabetes", "split")),
+    identical(names(ready), c(common, "diabetes")),
     nrow(all) == 259736L, nrow(ready) == 255088L,
     !anyNA(ready),
     all(all$age_group %in% 1:13), all(ready$age_group %in% 1:13),
-    all(ready$diabetes %in% 0:1), all(ready$split %in% c("train", "test"))
+    all(ready$diabetes %in% 0:1)
   )
   expected <- all[complete.cases(all[, c("age_group", "bmi", "diabetes")]),
                   c(common, "diabetes")]
@@ -54,14 +54,14 @@ load_data <- function(con) {
     stopifnot(after$merged == nrow(all), after$ready == nrow(ready))
   })
   print(dbGetQuery(con, paste(
-    "SELECT source, split, diabetes, COUNT(*) AS n FROM diabetes_analysis_ready",
-    "GROUP BY source, split, diabetes ORDER BY source, split, diabetes"
+    "SELECT source, diabetes, COUNT(*) AS n FROM diabetes_analysis_ready",
+    "GROUP BY source, diabetes ORDER BY source, diabetes"
   )))
 }
 
 analyze_data <- function(con) {
   rows <- dbGetQuery(con, paste(
-    "SELECT source, age_group, bmi, diabetes, split",
+    "SELECT source, age_group, bmi, diabetes",
     "FROM diabetes_analysis_ready ORDER BY source, source_row"
   ))
   stopifnot(nrow(rows) > 0L)
@@ -69,15 +69,16 @@ analyze_data <- function(con) {
   print(lapply(split(rows, rows$source), function(part) {
     t.test(bmi ~ diabetes, data = part)
   }))
-  fit <- glm(diabetes ~ age_group + bmi, data = subset(rows, split == "train"),
-             family = binomial())
-  test <- subset(rows, split == "test")
-  test$score <- predict(fit, newdata = test, type = "response")
-  for (source in unique(test$source)) {
-    part <- test[test$source == source, ]
-    cat("\n", source, " (threshold 0.5)\n", sep = "")
-    print(table(actual = factor(part$diabetes, levels = 0:1),
-                predicted = factor(as.integer(part$score >= 0.5), levels = 0:1)))
+  # Train/test split is decided by the team later; this example fits on all rows
+  # per source and reports the BMI odds ratio adjusted for age group.
+  for (src in unique(rows$source)) {
+    part <- rows[rows$source == src, ]
+    part$age_group <- droplevels(part$age_group)
+    fit <- glm(diabetes ~ age_group + bmi, data = part, family = binomial())
+    est <- coef(summary(fit))["bmi", ]
+    ci <- exp(est[["Estimate"]] + c(-1, 1) * 1.96 * est[["Std. Error"]])
+    cat(sprintf("\n%s: BMI odds ratio per 1 kg/m^2 = %.3f (95%% CI %.3f-%.3f), n = %d\n",
+                src, exp(est[["Estimate"]]), ci[1], ci[2], nrow(part)))
   }
 }
 

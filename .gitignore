@@ -8,5 +8,3 @@ data/processed/*
 !data/processed/.gitkeep
 results/*
 !results/.gitkeep
-__pycache__/
-.venv/

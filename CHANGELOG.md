@@ -34,3 +34,13 @@
 - 회의 안건 추가(`docs/meeting_minutes.md`): 분할 방식(현재 (연령대, BMI) 그룹 분할 → 층화 무작위 추천), 임계값·모델 구조, 전처리 언어. 코드는 팀 결정 전까지 그대로 둠.
 - 검증: Python 두 버전 재실행, MariaDB 10.11에서 DDL·권한·확인 SQL, SQLite 연결로 R load·analyze 실행. RMariaDB → 공용 MySQL 직접 실행은 미검증.
 - 공개 전환 전 확인: 커밋 작성자 이메일(개인 Gmail)을 GitHub noreply로 바꿀지, 데이터 재배포 조건.
+
+## 2026-11-30 — 전처리를 R로 전환 (Claude)
+
+- 사용자 결정: 전처리는 R로 하고 Python은 쓰지 않음. 학습/평가 분할은 팀 회의 후 정함.
+- `R/preprocessing.R` 작성(기본 R만 사용). 이전 Python 규칙을 그대로 옮겨 출처별 정제 CSV·감사 기록(`data/processed/audit/`)과 통합 CSV 2종을 만듦. 이전 Python 결과와 통합 CSV 2종·정제 CSV 3종·Mendeley 검토 플래그의 모든 값이 같음을 확인.
+- `scripts/preprocess.py`, `scripts/prepare_data.py` 삭제. 바로 앞 항목의 Python 가상환경 안내와 `.gitignore`의 `__pycache__/`, `.venv/`도 제거.
+- 분할 보류에 맞춰 `split` 제거: 분석본 CSV, `diabetes_analysis_ready` 테이블(split 열·인덱스 → `(source, diabetes)` 인덱스), 적재 확인 SQL, `mysql_workflow.R` load 검사.
+- `mysql_workflow.R analyze`: train/test 혼동행렬 대신 출처별 로지스틱 회귀로 연령대를 보정한 BMI 오즈비와 95% 신뢰구간 출력.
+- 회의록: 전처리 언어 R로 결정 기록, 분할 방식은 미결정 유지.
+- 검증: R 전처리 실행(259,736 / 255,088행), MariaDB 10.11에서 바뀐 DDL·적재·확인 SQL, SQLite 연결로 R load·analyze 실행. RMariaDB → 공용 MySQL 직접 실행은 미검증.

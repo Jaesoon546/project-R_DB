@@ -13,7 +13,7 @@
 
 | 단계 | 실행 또는 결과 |
 |---|---|
-| 통합 CSV 생성 | 가상환경에서 `python scripts/prepare_data.py` · 전체 259,736행, 이진 분석 255,088행 (훈련 190,507 · 평가 64,585) |
+| 통합 CSV 생성 | `Rscript R/preprocessing.R` · 전체 259,736행, 이진 분석 255,088행 (학습/평가 분할은 회의 후 추가) |
 | 관리자 첫 적재 | 스키마 생성 후 `Rscript scripts/mysql_workflow.R load` |
 | 팀원 DB 조회·분석 | `Rscript scripts/mysql_workflow.R analyze` · Welch 검정, 로지스틱 회귀 |
 
@@ -110,13 +110,11 @@ project-R_DB/
 ├── install_packages.R      # 빈 파일 (예정)
 ├── main.R                  # 빈 파일 (예정)
 ├── config/db_connect.R     # 빈 파일 (예정, 현재 접속은 scripts/mysql_workflow.R)
-├── R/                      # 빈 파일 (예정)
-│   ├── preprocessing.R
-│   ├── analysis.R
-│   └── modeling.R
+├── R/
+│   ├── preprocessing.R     # 원본 3종 정제 · 감사 기록 · 통합 CSV 2종 생성
+│   ├── analysis.R          # 빈 파일 (예정)
+│   └── modeling.R          # 빈 파일 (예정)
 ├── scripts/
-│   ├── preprocess.py       # 원본별 정제 + 감사 기록
-│   ├── prepare_data.py     # 통합 CSV 2종 생성, 훈련/평가 분할
 │   └── mysql_workflow.R    # MySQL 첫 적재(load) · 조회 분석(analyze)
 ├── sql/
 │   ├── diabetes_integration.sql   # 통합 테이블 2개 DDL
@@ -160,9 +158,7 @@ Mendeley 데이터는 배포 논문 이름인 DiaBD로도 부릅니다. 문서�
 ```bash
 git clone git@github.com:Jaesoon546/project-R_DB.git
 cd project-R_DB
-python3 -m venv .venv && source .venv/bin/activate
-pip install pandas==2.2.3 scikit-learn==1.8.0
-python scripts/prepare_data.py
+Rscript R/preprocessing.R                                   # 통합 CSV 생성 (기본 R)
 cp .Renviron.example ~/.Renviron && chmod 600 ~/.Renviron   # 값 입력 후 R 재시작
 ```
 

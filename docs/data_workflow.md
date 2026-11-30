@@ -17,15 +17,13 @@
 
 ## 2. 원본에서 통합 CSV 만들기
 
-Python 3.11 이상 환경에서 다음을 실행합니다. Python 생성은 pandas 2.2.3, scikit-learn 1.8.0으로 검증했고, pandas 3.0에서도 같은 결과가 나왔습니다. Ubuntu(WSL2)는 `python` 명령이 없고 시스템 Python에 바로 `pip install`하면 `externally-managed-environment` 오류가 나므로 가상환경을 만듭니다.
+전처리는 R로 합니다. 기본 R만 쓰므로 추가 패키지가 필요 없고, 서버의 RStudio Server나 WSL2의 R에서 저장소 루트를 작업 폴더로 두고 실행합니다.
 
 ```bash
-sudo apt install -y python3-venv      # 처음 한 번
-python3 -m venv .venv
-source .venv/bin/activate
-pip install pandas==2.2.3 scikit-learn==1.8.0
-python scripts/prepare_data.py
+Rscript R/preprocessing.R
 ```
+
+RStudio에서는 **Session → Set Working Directory → To Project Directory**(또는 `setwd("저장소 경로")`)로 저장소 루트를 맞춘 뒤 `source("R/preprocessing.R"); main()`을 실행해도 됩니다. 실행에는 10초 안팎이 걸립니다.
 
 실행하면 `data/processed/`에 통합 CSV 2개가, `data/processed/audit/`에 출처별 정제 CSV와 감사 기록(`audit_datasets.csv`, `audit_columns.csv`, `audit_labels.csv`, `mendeley_review.csv`)이 만들어집니다. 감사 기록은 입력·출력 행 수, 열별 결측 전후, 라벨 분포, Mendeley 검토 플래그를 담고 있어 제외 근거를 확인할 때 씁니다. 생성 파일은 모두 Git에 올리지 않습니다.
 
@@ -36,7 +34,6 @@ python scripts/prepare_data.py
 | `bmi` | BRFSS `BMI`, DiaBD `bmi`, Pima 6번째 열. Pima의 0은 NA. DiaBD는 키 1~2.5m 범위 밖, 체중 25kg 미만, BMI 10~80 범위 밖 또는 기록 BMI와 체중/키² 차이가 max(1, 계산 BMI의 5%) 초과인 행의 BMI를 NA로 표시 |
 | `source_diabetes_status` | BRFSS 0/1/2 유지. DiaBD No/Yes를 0/1로 변경. Pima 0/1 유지 |
 | `diabetes` | 0 음성, 1 양성. BRFSS 0→0, 2→1, 전당뇨 1→NA. 출처별 관측·판정 정의 차이는 해석에 반영 |
-| `split` | 분석본만 포함. 출처별 같은 연령대·BMI 조합을 한쪽에 배정. 시드 42, 각 출처 고유 조합 약 20%를 평가에 배정 |
 
 Pima 정제 단계에서는 혈당·이완기 혈압·피부두께·인슐린·BMI의 0을 결측 처리합니다. 임신 횟수 0은 보존합니다. BRFSS의 동일값 행 23,899개는 개인 식별자가 없어 유지합니다. 원본별 추가 열은 `data/raw/`에서 확인할 수 있습니다.
 
@@ -47,7 +44,7 @@ Pima 정제 단계에서는 혈당·이완기 혈압·피부두께·인슐린·B
 | Pima | 768 | 757 | BMI 0인 11 |
 | 합계 | 259,736 | 255,088 | 4,648 |
 
-`merged_all.csv`는 전체 기록을 포함합니다. `merged_analysis_ready.csv`는 필요한 값이 모두 있는 이진 분석본이며 훈련 190,507행, 평가 64,585행입니다. BRFSS가 약 98%를 차지하므로 전체 행을 합한 비율의 해석은 표본에 한정합니다.
+`merged_all.csv`는 전체 기록을 포함합니다. `merged_analysis_ready.csv`는 필요한 값이 모두 있는 이진 분석본입니다(음성 219,134 · 양성 35,954). 학습/평가 분할은 팀 회의에서 방법을 정한 뒤 추가합니다. BRFSS가 약 98%를 차지하므로 전체 행을 합한 비율의 해석은 표본에 한정합니다.
 
 ## 3. MySQL에 첫 적재
 
@@ -89,13 +86,13 @@ SELECT source, COUNT(*) AS total_rows, SUM(bmi IS NULL) AS bmi_missing,
 FROM diabetes_merged_all
 GROUP BY source;
 
-SELECT source, split, diabetes, COUNT(*) AS n
+SELECT source, diabetes, COUNT(*) AS n
 FROM diabetes_analysis_ready
-GROUP BY source, split, diabetes
-ORDER BY source, split, diabetes;
+GROUP BY source, diabetes
+ORDER BY source, diabetes;
 ```
 
-첫 쿼리에서 BMI 결측은 BRFSS 0, DiaBD 6, Pima 11행이고, 이진 라벨 결측은 BRFSS 4,631행입니다. 두 번째 쿼리의 합계는 255,088행이며 출처마다 훈련·평가에 양성과 음성이 모두 있어야 합니다.
+첫 쿼리에서 BMI 결측은 BRFSS 0, DiaBD 6, Pima 11행이고, 이진 라벨 결측은 BRFSS 4,631행입니다. 두 번째 쿼리의 합계는 255,088행이며 BRFSS 213,703/35,346, Mendeley 4,940/342, Pima 491/266(음성/양성)이어야 합니다.
 
 ## 4. 팀원이 DB에서 분석하기
 
@@ -105,34 +102,34 @@ ORDER BY source, split, diabetes;
 Rscript scripts/mysql_workflow.R analyze
 ```
 
-실행 예제는 SQL로 분석본을 읽고, 출처별 BMI Welch 검정과 연령대·BMI 로지스틱 회귀를 실행합니다. 모델은 `train`으로 학습하고 `test`에서 출처별 혼동행렬을 출력합니다. 0.5는 예제 임계값입니다. 실제 비교에서는 ROC-AUC, Average Precision, 민감도·특이도와 사용한 임계값을 출처별로 기록합니다. 현재 분할은 출처 내부 평가입니다.
+실행 예제는 SQL로 분석본을 읽고, 출처별 BMI Welch 검정과 출처별 로지스틱 회귀(`diabetes ~ age_group + bmi`)를 실행해 연령대를 보정한 BMI 오즈비와 95% 신뢰구간을 출력합니다. 학습/평가 분할이 정해지기 전이라 모델 성능 평가는 하지 않습니다. 분할을 정하면 학습셋으로 모델을 만들고 평가셋에서 출처별 ROC-AUC, Average Precision, 민감도·특이도와 사용한 임계값을 기록합니다.
 
 SQL에서 분석에 필요한 열을 직접 조회할 수도 있습니다.
 
 ```sql
 SELECT source, age_group, bmi, diabetes
 FROM diabetes_analysis_ready
-WHERE split = 'train';
+WHERE source = 'pima';
 
 SELECT source, diabetes, AVG(bmi) AS mean_bmi, COUNT(*) AS n
 FROM diabetes_analysis_ready
 GROUP BY source, diabetes;
 ```
 
-`source`는 층별 집계와 평가에, `source_row`는 원본 추적에 사용합니다. 기준 모델 입력은 연령대와 BMI입니다. 출처별 검정은 비가중 탐색 분석이며 연령을 보정한 BMI 효과를 추정하려면 별도 모형이 필요합니다.
+`source`는 층별 집계와 평가에, `source_row`는 원본 추적에 사용합니다. 기준 모델 입력은 연령대와 BMI입니다. 출처별 검정과 회귀는 비가중 탐색 분석이며 모집단 유병률이나 인과 효과로 해석하지 않습니다.
 
 ## 실행 확인 범위
 
-저장소 원본의 Git blob SHA를 대조했고, Python으로 생성한 두 CSV가 앞서 검증한 통합본과 바이트 단위로 일치하는지 확인했습니다.
+저장소 원본의 Git blob SHA를 대조했습니다. 전처리는 처음에 Python으로 작성했다가 2026-11-30 같은 규칙의 R 코드(`R/preprocessing.R`)로 바꿨고, Python 파일은 삭제했습니다.
 
-2026-11-30 재검토(Claude)에서 확인한 범위입니다.
+2026-11-30 Claude 확인 범위입니다.
 
 | 항목 | 결과 |
 |---|---|
-| `prepare_data.py` (pandas 2.2.3 · scikit-learn 1.8.0, pandas 3.0) | 두 환경 결과 동일. 전체 259,736행, 분석본 255,088행 (훈련 190,507 · 평가 64,585). Mendeley BMI 제외 6행 |
+| `R/preprocessing.R` (R 4.3.3, 기본 R) | 전체 259,736행, 분석본 255,088행. Mendeley BMI 제외 6행. 이전 Python 구현의 통합 CSV 2종·출처별 정제 CSV·Mendeley 검토 플래그와 모든 값이 같음 |
 | `sql/diabetes_integration.sql` (MariaDB 10.11) | 테이블 생성, 다시 실행해도 오류 없음 |
 | 권한 분리 | 적재 계정 SELECT·INSERT로 적재, 조회 계정 INSERT 거부 |
 | 적재 확인 SQL | BMI 결측 BRFSS 0 · Mendeley 6 · Pima 11, 이진 라벨 결측 BRFSS 4,631 |
-| `mysql_workflow.R` load · analyze | RMariaDB 대신 SQLite 연결로 확인: CSV 검사, 트랜잭션 적재, 중복 적재 차단, Welch 검정, 로지스틱 회귀 정상 |
+| `mysql_workflow.R` load · analyze | RMariaDB 대신 SQLite 연결로 확인: CSV 검사, 트랜잭션 적재, 중복 적재 차단, Welch 검정, 출처별 로지스틱 회귀 정상 |
 
 RMariaDB로 공용 MySQL에 직접 접속하는 부분과 RStudio Server 실행은 아직 확인하지 않았습니다. 적재 담당자가 위 절차로 수행하고 결과를 CHANGELOG에 기록합니다.
