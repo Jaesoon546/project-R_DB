@@ -7,6 +7,16 @@
 - **개발 환경:** GCP project-diabetes · Ubuntu · WSL2 SSH · MySQL · R · RStudio Server.
 - **기획 상태:** 방법 B와 3인 역할은 확정. 세부 연구 가설·전처리 기준·모델 평가 방법은 회의에서 결정합니다.
 
+## 팀원 빠른 시작
+
+[전처리 근거·MySQL 적재·R 분석 가이드](docs/data_workflow.md)에서 참고 문헌 8종, 변수 매핑, 권한, 실행 명령, 검증 SQL을 확인할 수 있습니다.
+
+| 단계 | 실행 또는 결과 |
+|---|---|
+| 통합 CSV 생성 | `python scripts/prepare_data.py` · 전체 259,736행, 이진 분석 255,087행 |
+| 관리자 첫 적재 | 스키마 생성 후 `Rscript scripts/mysql_workflow.R load` |
+| 팀원 DB 조회·분석 | `Rscript scripts/mysql_workflow.R analyze` · Welch 검정, 로지스틱 회귀 |
+
 ## 회의 자료
 
 | 문서 | 내용 |
@@ -50,11 +60,11 @@
 |---|---|---|---|---|
 | source | 파일명 | 파일명 | 파일명 | 출처 유지; 기본 모델 입력 제외 |
 | age_group | Age | age | 8열 | BRFSS 13구간으로 통일 |
-| sex | Sex | gender | 여성 | F/M, Pima는 출처 정의에 따라 F |
+| sex (출처별 보조 분석) | Sex | gender | 여성 코호트 | 원본 CSV 활용 |
 | bmi | BMI | bmi | 6열 | kg/m² 여부 확인, 결측·극단값 처리 |
 | diabetes | Diabetes_012 | diabetic | 9열 | 0/1, 전단계 원본 별도 유지 |
 
-공통 변수가 적은 만큼 통합 데이터 모델은 간단한 기준 모델로 설정합니다. 데이터별 추가 변수는 원본 테이블에 보관하고 확장 분석에 활용합니다.
+공통 변수가 적은 만큼 통합 데이터 모델은 간단한 기준 모델로 설정합니다. 데이터별 추가 변수는 원본 CSV에 보관하고 출처별 확장 분석에 활용합니다.
 
 ## 3. 추천 연구 질문 및 분석 방향
 
@@ -104,7 +114,8 @@ project-R_DB/
 │   ├── preprocessing.R
 │   ├── analysis.R
 │   └── modeling.R
-├── sql/test_schema.sql
+├── scripts/               # 통합 CSV 생성 및 MySQL → R 실행
+├── sql/                   # diabetes_integration.sql, test_schema.sql
 ├── data/
 │   ├── raw/                # 실제 원본 3종
 │   └── processed/
@@ -114,7 +125,7 @@ project-R_DB/
 └── results/
 ```
 
-R 및 SQL 파일은 초기 빈 파일입니다. 실행 코드는 팀이 단계별로 작성하며 최초 테스트 뼈대는 별도 프레임워크에 보존합니다.
+초기 R·SQL 뼈대의 역할은 유지하고, 통합 데이터를 다루는 실행 코드는 `scripts/`와 `sql/diabetes_integration.sql`에 추가했습니다.
 
 ## 6. 역할 및 일정
 
@@ -136,16 +147,13 @@ R 및 SQL 파일은 초기 빈 파일입니다. 실행 코드는 팀이 단계�
 
 ## 7. 실행 방법 (WSL2 Ubuntu / GCP)
 
-현재는 초기 개발 저장소이므로 main.R을 실행해도 분석은 구현되어 있지 않습니다. 먼저 자료를 내려받아 구조를 확인합니다.
+저장소를 내려받은 뒤 프로젝트 루트에서 [실행 가이드](docs/data_workflow.md)를 따릅니다. 공용 MySQL 첫 적재는 관리자 또는 적재 담당자가 수행하며 팀원은 조회 계정으로 R 예제를 실행합니다.
 
 ```bash
 git clone git@github.com:Jaesoon546/project-R_DB.git
 cd project-R_DB
-ls -lh data/raw/
-Rscript --version
+python scripts/prepare_data.py
 ```
-
-실행 가능한 초기 테스트는 [project-framework/02_diabetes_r_db](https://github.com/Jaesoon546/project-framework/tree/main/02_diabetes_r_db)의 README를 따라 별도 테스트 DB에서 실행합니다. 실제 공용 DB 접속 정보는 개인 환경변수로 관리하고 비밀번호를 문서·코드에 넣지 않습니다. 실제 구현과 검증이 완료되면 이 절에 명령어 및 기대 결과를 추가합니다.
 
 ## 정해 둔 규칙
 
