@@ -20,6 +20,8 @@ DiaBD 논문은 해당 혈당을 임의 시점에 측정하고 결과 라벨이 
 
 통계검정에서 연령대·교육·소득·성별 코드는 분석에 맞게 범주로 해석한다. 모델링에서 결측 대치와 변환 기준은 train에서 추정한다. `split`, `is_duplicate` 및 비교용 `source`는 기본 모델의 설명변수에서 제외한다.
 
+프로젝트의 주 분석·보조 분석 범위와 평가 기준은 [분석 가이드](data_analysis.md)에 정리했다.
+
 ## 로컬과 서버에서 재현
 
 저장소 루트에서 기본 R로 실행한다. 원본 CSV 3개는 `data/raw/`에 있다.
@@ -41,6 +43,8 @@ git pull --ff-only
 Rscript R/prepare_ready.R
 ```
 
+아래 적재·검증은 DB 담당이 진행한다. 이미 적재된 테이블을 사용하는 팀원은 [RStudio 팀원 조회](#rstudio-팀원-조회)로 이동한다.
+
 MySQL 적재는 기존 연결 설정의 `DB_HOST`, `DB_PORT`, `DB_USER`, `DB_PASSWORD`를 읽는다. 기본 호스트·포트는 `127.0.0.1:3306`이며 대상은 `diabetes_db`다. R에 DBI·RMariaDB가 필요하다.
 
 - 최초 적재는 CREATE·SELECT·INSERT가 있는 계정으로 `Rscript scripts/load_ready_mysql.R`을 실행한다. 네 테이블의 삽입은 한 트랜잭션으로 진행하며 이미 행이 있는 테이블이 있으면 중단한다.
@@ -54,7 +58,9 @@ MySQL 적재는 기존 연결 설정의 `DB_HOST`, `DB_PORT`, `DB_USER`, `DB_PAS
 | `pima_ready` | 538 | 230 | 768 |
 | `common_ready` | 178,573 | 76,532 | 255,105 |
 
-RStudio 콘솔에서는 개인 환경 설정의 `DB_NAME`을 `diabetes_db`로 지정해 사용한다.
+### RStudio 팀원 조회
+
+팀원은 [서버 빠른 시작](server_workspace.md#팀원-빠른-시작)에서 본인 Linux 계정으로 RStudio에 로그인하고, 개인 `~/.Renviron`에 `DB_NAME=diabetes_db`와 MySQL 조회 계정을 설정한다. RStudio 콘솔에서 다음을 실행한다.
 
 ```r
 setwd("~/work/project-R_DB")
@@ -66,4 +72,11 @@ dim(brfss)
 with(brfss, table(split, diabetes))
 ```
 
-전체 결측률과 분할별 음성·양성 수는 [보고서](preprocessing_report.md)에 기록했다.
+| split | 음성 0 | 양성 1 | 합계 |
+|---|---:|---:|---:|
+| train | 149,592 | 24,742 | 174,334 |
+| test | 64,111 | 10,604 | 74,715 |
+
+기대 차원은 249,049행 × 24열이다. 팀원은 확인 일시·담당자·결과를 [회의록](meeting_minutes.md#회의-및-인수인계-기록)에 남긴다. 다른 분석본은 테이블 이름을 `mendeley_ready`, `pima_ready`, `common_ready` 중 하나로 바꿔 조회한다. 서버 개인 CSV를 사용할 경우 `read.csv("data/processed/ready/brfss_ready.csv", na.strings = "NA")`로 읽고 동일한 집계를 확인한다.
+
+전체 결측률과 분할별 음성·양성 수는 [전처리 보고서](preprocessing_report.md)에 있다.
