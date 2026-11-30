@@ -1,6 +1,5 @@
 """Rebuild the merged tables from unmodified CSV files."""
 from pathlib import Path
-import tempfile
 
 import pandas as pd
 from sklearn.model_selection import GroupShuffleSplit
@@ -17,33 +16,33 @@ def age_codes(years):
 
 
 def main():
-    with tempfile.TemporaryDirectory() as tmp:
-        tmp = Path(tmp)
-        clean(ROOT / "data" / "raw", tmp)
-        cohorts = []
-        for source in ("brfss2015", "mendeley", "pima"):
-            data = pd.read_csv(tmp / f"{source}_clean.csv")
-            original_label = data.diabetes_status
-            if source == "brfss2015":
-                age = data.age_group.astype("Int64")
-                bmi = data.BMI
-                target = original_label.map({0: 0, 2: 1}).astype("Int64")
-            elif source == "mendeley":
-                age = age_codes(data.age)
-                review = pd.read_csv(tmp / "mendeley_review.csv")
-                relevant = ["height_outside_review_range", "low_weight",
-                            "bmi_outside_review_range", "bmi_formula_difference"]
-                flagged = review.loc[review[relevant].any(axis=1), "source_row"]
-                bmi = data.bmi.mask(data.source_row.isin(flagged))
-                target = original_label.astype("Int64")
-            else:
-                age = age_codes(data.age_years)
-                bmi = data.bmi
-                target = original_label.astype("Int64")
-            cohorts.append(pd.DataFrame({
-                "source": source, "source_row": data.source_row, "age_group": age,
-                "bmi": bmi, "source_diabetes_status": original_label, "diabetes": target,
-            }))
+    # Per-source cleaned CSVs and audit reports are kept for traceability.
+    audit_dir = ROOT / "data" / "processed" / "audit"
+    clean(ROOT / "data" / "raw", audit_dir)
+    cohorts = []
+    for source in ("brfss2015", "mendeley", "pima"):
+        data = pd.read_csv(audit_dir / f"{source}_clean.csv")
+        original_label = data.diabetes_status
+        if source == "brfss2015":
+            age = data.age_group.astype("Int64")
+            bmi = data.BMI
+            target = original_label.map({0: 0, 2: 1}).astype("Int64")
+        elif source == "mendeley":
+            age = age_codes(data.age)
+            review = pd.read_csv(audit_dir / "mendeley_review.csv")
+            relevant = ["height_outside_review_range", "low_weight",
+                        "bmi_outside_review_range", "bmi_formula_difference"]
+            flagged = review.loc[review[relevant].any(axis=1), "source_row"]
+            bmi = data.bmi.mask(data.source_row.isin(flagged))
+            target = original_label.astype("Int64")
+        else:
+            age = age_codes(data.age_years)
+            bmi = data.bmi
+            target = original_label.astype("Int64")
+        cohorts.append(pd.DataFrame({
+            "source": source, "source_row": data.source_row, "age_group": age,
+            "bmi": bmi, "source_diabetes_status": original_label, "diabetes": target,
+        }))
     merged = pd.concat(cohorts, ignore_index=True)
     assert not merged.duplicated(["source", "source_row"]).any()
     assert merged.age_group.isin(AGE_CODES).all()

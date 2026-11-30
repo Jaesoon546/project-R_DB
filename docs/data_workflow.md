@@ -17,12 +17,17 @@
 
 ## 2. 원본에서 통합 CSV 만들기
 
-Python 3.11 이상 환경에서 다음을 실행합니다. Python 생성은 pandas 2.2.3, scikit-learn 1.8.0으로 검증했습니다.
+Python 3.11 이상 환경에서 다음을 실행합니다. Python 생성은 pandas 2.2.3, scikit-learn 1.8.0으로 검증했고, pandas 3.0에서도 같은 결과가 나왔습니다. Ubuntu(WSL2)는 `python` 명령이 없고 시스템 Python에 바로 `pip install`하면 `externally-managed-environment` 오류가 나므로 가상환경을 만듭니다.
 
 ```bash
-python -m pip install pandas==2.2.3 scikit-learn==1.8.0
+sudo apt install -y python3-venv      # 처음 한 번
+python3 -m venv .venv
+source .venv/bin/activate
+pip install pandas==2.2.3 scikit-learn==1.8.0
 python scripts/prepare_data.py
 ```
+
+실행하면 `data/processed/`에 통합 CSV 2개가, `data/processed/audit/`에 출처별 정제 CSV와 감사 기록(`audit_datasets.csv`, `audit_columns.csv`, `audit_labels.csv`, `mendeley_review.csv`)이 만들어집니다. 감사 기록은 입력·출력 행 수, 열별 결측 전후, 라벨 분포, Mendeley 검토 플래그를 담고 있어 제외 근거를 확인할 때 씁니다. 생성 파일은 모두 Git에 올리지 않습니다.
 
 | 통합 열 | 원본 매핑 및 전처리 |
 |---|---|
@@ -38,11 +43,11 @@ Pima 정제 단계에서는 혈당·이완기 혈압·피부두께·인슐린·B
 | 출처 | 전체 병합 | 이진 분석 | 제외 사유 |
 |---|---:|---:|---|
 | BRFSS | 253,680 | 249,049 | 전당뇨 4,631 |
-| DiaBD/Mendeley | 5,288 | 5,281 | 팀 BMI 검토 규칙 7 |
+| DiaBD/Mendeley | 5,288 | 5,282 | 팀 BMI 검토 규칙 6 (키 범위 밖 3·체중 25kg 미만 4·BMI 범위 밖 4, 겹침 포함) |
 | Pima | 768 | 757 | BMI 0인 11 |
-| 합계 | 259,736 | 255,087 | 4,649 |
+| 합계 | 259,736 | 255,088 | 4,648 |
 
-`merged_all.csv`는 전체 기록을 포함합니다. `merged_analysis_ready.csv`는 필요한 값이 모두 있는 이진 분석본이며 훈련 190,502행, 평가 64,585행입니다. BRFSS가 약 98%를 차지하므로 전체 행을 합한 비율의 해석은 표본에 한정합니다.
+`merged_all.csv`는 전체 기록을 포함합니다. `merged_analysis_ready.csv`는 필요한 값이 모두 있는 이진 분석본이며 훈련 190,507행, 평가 64,585행입니다. BRFSS가 약 98%를 차지하므로 전체 행을 합한 비율의 해석은 표본에 한정합니다.
 
 ## 3. MySQL에 첫 적재
 
@@ -55,6 +60,19 @@ mysql -h "$DB_HOST" -P "${DB_PORT:-3306}" -u "$DB_USER" -p "$DB_NAME" < sql/diab
 ```
 
 `DB_HOST`, `DB_PORT`, `DB_NAME`을 설정하고 적재 계정으로 `DB_USER`, `DB_PASSWORD`를 지정합니다. 서버에 등록된 권한 기준으로 적재 계정에는 두 테이블의 SELECT·INSERT, 분석 계정에는 SELECT가 필요합니다. 스키마 생성은 관리자 계정으로 진행합니다. RStudio Server에서는 개인 `.Renviron`에 값을 지정하고 세션을 다시 시작할 수 있습니다. 연결 정보는 저장소에 커밋하지 않습니다.
+
+```bash
+cp .Renviron.example ~/.Renviron
+chmod 600 ~/.Renviron        # 공용 서버에서 다른 계정이 읽지 못하게
+nano ~/.Renviron             # DB_NAME, DB_USER, DB_PASSWORD 입력
+```
+
+**접속 경로:** MySQL 3306 포트는 외부에 열지 않고, 서버 안(RStudio Server·SSH 접속 셸)에서 `DB_HOST=127.0.0.1`로 실행합니다. 내 PC(WSL2)에서 R을 실행해야 하면 공인 IP로 바로 붙지 말고 SSH 터널을 씁니다. 바로 붙으면 비밀번호와 데이터가 암호화되지 않은 채 오갑니다.
+
+```bash
+ssh -N -L 3307:127.0.0.1:3306 <서버계정>@<서버주소>   # 터널을 연 채로 다른 터미널에서
+export DB_HOST=127.0.0.1 DB_PORT=3307                  # 또는 ~/.Renviron 에 지정
+```
 
 ```bash
 Rscript -e 'install.packages(c("DBI", "RMariaDB"), repos="https://cloud.r-project.org")'
@@ -77,7 +95,7 @@ GROUP BY source, split, diabetes
 ORDER BY source, split, diabetes;
 ```
 
-첫 쿼리에서 BMI 결측은 BRFSS 0, DiaBD 7, Pima 11행이고, 이진 라벨 결측은 BRFSS 4,631행입니다. 두 번째 쿼리의 합계는 255,087행이며 출처마다 훈련·평가에 양성과 음성이 모두 있어야 합니다.
+첫 쿼리에서 BMI 결측은 BRFSS 0, DiaBD 6, Pima 11행이고, 이진 라벨 결측은 BRFSS 4,631행입니다. 두 번째 쿼리의 합계는 255,088행이며 출처마다 훈련·평가에 양성과 음성이 모두 있어야 합니다.
 
 ## 4. 팀원이 DB에서 분석하기
 
@@ -105,4 +123,16 @@ GROUP BY source, diabetes;
 
 ## 실행 확인 범위
 
-저장소 원본의 Git blob SHA를 대조했고, Python으로 생성한 두 CSV가 앞서 검증한 통합본과 바이트 단위로 일치하는지 확인했습니다. 공용 MySQL과 RStudio Server에서의 실행 확인은 적재 담당자가 위 절차로 수행합니다.
+저장소 원본의 Git blob SHA를 대조했고, Python으로 생성한 두 CSV가 앞서 검증한 통합본과 바이트 단위로 일치하는지 확인했습니다.
+
+2026-11-30 재검토(Claude)에서 확인한 범위입니다.
+
+| 항목 | 결과 |
+|---|---|
+| `prepare_data.py` (pandas 2.2.3 · scikit-learn 1.8.0, pandas 3.0) | 두 환경 결과 동일. 전체 259,736행, 분석본 255,088행 (훈련 190,507 · 평가 64,585). Mendeley BMI 제외 6행 |
+| `sql/diabetes_integration.sql` (MariaDB 10.11) | 테이블 생성, 다시 실행해도 오류 없음 |
+| 권한 분리 | 적재 계정 SELECT·INSERT로 적재, 조회 계정 INSERT 거부 |
+| 적재 확인 SQL | BMI 결측 BRFSS 0 · Mendeley 6 · Pima 11, 이진 라벨 결측 BRFSS 4,631 |
+| `mysql_workflow.R` load · analyze | RMariaDB 대신 SQLite 연결로 확인: CSV 검사, 트랜잭션 적재, 중복 적재 차단, Welch 검정, 로지스틱 회귀 정상 |
+
+RMariaDB로 공용 MySQL에 직접 접속하는 부분과 RStudio Server 실행은 아직 확인하지 않았습니다. 적재 담당자가 위 절차로 수행하고 결과를 CHANGELOG에 기록합니다.

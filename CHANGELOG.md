@@ -23,3 +23,14 @@
 - 원본 Git blob을 대조하고 전체·이진 분석 CSV를 재현했으며 이전 통합본과 바이트 단위 일치를 확인.
 - MySQL 테이블 DDL, 트랜잭션 첫 적재, 검증 SQL, 조회 계정용 R 검정·모델 예제를 추가.
 - 공용 MySQL 및 R 실행은 미검증. 생성 CSV는 기존 정책에 따라 저장소 내 원본에서 재생성.
+
+## 2026-11-30 — 검토 후 수정 (Claude)
+
+- 분석본 행 수 정정: Mendeley BMI 검토 규칙에 걸리는 행은 7이 아니라 6행(키 범위 밖 3·체중 25kg 미만 4·BMI 범위 밖 4, 겹침 포함). 분석본 255,087 → 255,088, 훈련 190,502 → 190,507, 제외 합계 4,649 → 4,648. `mysql_workflow.R`의 행 수 검사가 255,087로 고정되어 있어 `load`가 멈추던 문제 수정. README·`docs/data_workflow.md` 숫자 정정.
+- `prepare_data.py`: 출처별 정제 CSV와 감사 기록을 임시 폴더 대신 `data/processed/audit/`에 저장(제외 근거 추적). 생성 결과(통합 CSV 2종)는 변경 없음.
+- 실행 환경: Ubuntu(WSL2)용 가상환경 설치 명령으로 교체(`python` 명령 없음, 시스템 pip 설치 오류 방지).
+- 보안: `.Renviron.example`에 키 이름 작성(값 없음), `~/.Renviron` 권한 600 안내, MySQL 포트를 열지 않고 서버 내부 또는 SSH 터널로 접속하도록 가이드 추가. `.gitignore`에 `__pycache__/`, `.venv/` 추가.
+- 문서: README 폴더 구조에 `scripts/`·`docs/data_workflow.md`와 빈 파일(예정) 표시, Mendeley = DiaBD 명칭 안내.
+- 회의 안건 추가(`docs/meeting_minutes.md`): 분할 방식(현재 (연령대, BMI) 그룹 분할 → 층화 무작위 추천), 임계값·모델 구조, 전처리 언어. 코드는 팀 결정 전까지 그대로 둠.
+- 검증: Python 두 버전 재실행, MariaDB 10.11에서 DDL·권한·확인 SQL, SQLite 연결로 R load·analyze 실행. RMariaDB → 공용 MySQL 직접 실행은 미검증.
+- 공개 전환 전 확인: 커밋 작성자 이메일(개인 Gmail)을 GitHub noreply로 바꿀지, 데이터 재배포 조건.

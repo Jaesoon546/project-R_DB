@@ -21,7 +21,7 @@ load_data <- function(con) {
   stopifnot(
     identical(names(all), c(common, "source_diabetes_status", "diabetes")),
     identical(names(ready), c(common, "diabetes", "split")),
-    nrow(all) == 259736L, nrow(ready) == 255087L,
+    nrow(all) == 259736L, nrow(ready) == 255088L,
     !anyNA(ready),
     all(all$age_group %in% 1:13), all(ready$age_group %in% 1:13),
     all(ready$diabetes %in% 0:1), all(ready$split %in% c("train", "test"))

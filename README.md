@@ -13,7 +13,7 @@
 
 | 단계 | 실행 또는 결과 |
 |---|---|
-| 통합 CSV 생성 | `python scripts/prepare_data.py` · 전체 259,736행, 이진 분석 255,087행 |
+| 통합 CSV 생성 | 가상환경에서 `python scripts/prepare_data.py` · 전체 259,736행, 이진 분석 255,088행 (훈련 190,507 · 평가 64,585) |
 | 관리자 첫 적재 | 스키마 생성 후 `Rscript scripts/mysql_workflow.R load` |
 | 팀원 DB 조회·분석 | `Rscript scripts/mysql_workflow.R analyze` · Welch 검정, 로지스틱 회귀 |
 
@@ -106,24 +106,32 @@ project-R_DB/
 ├── README.md
 ├── CHANGELOG.md
 ├── .gitignore
-├── .Renviron.example
-├── install_packages.R
-├── main.R
-├── config/db_connect.R
-├── R/
+├── .Renviron.example       # DB 접속 환경변수 키 이름 (값은 개인 ~/.Renviron 에)
+├── install_packages.R      # 빈 파일 (예정)
+├── main.R                  # 빈 파일 (예정)
+├── config/db_connect.R     # 빈 파일 (예정, 현재 접속은 scripts/mysql_workflow.R)
+├── R/                      # 빈 파일 (예정)
 │   ├── preprocessing.R
 │   ├── analysis.R
 │   └── modeling.R
-├── scripts/               # 통합 CSV 생성 및 MySQL → R 실행
-├── sql/                   # diabetes_integration.sql, test_schema.sql
+├── scripts/
+│   ├── preprocess.py       # 원본별 정제 + 감사 기록
+│   ├── prepare_data.py     # 통합 CSV 2종 생성, 훈련/평가 분할
+│   └── mysql_workflow.R    # MySQL 첫 적재(load) · 조회 분석(analyze)
+├── sql/
+│   ├── diabetes_integration.sql   # 통합 테이블 2개 DDL
+│   └── test_schema.sql            # 빈 파일 (예정)
 ├── data/
-│   ├── raw/                # 실제 원본 3종
-│   └── processed/
+│   ├── raw/                # 실제 원본 3종 (수정 금지)
+│   └── processed/          # 생성 파일, Git 제외 (audit/ 에 감사 기록)
 ├── docs/
 │   ├── data_analysis.md
+│   ├── data_workflow.md    # 전처리 근거 · MySQL → R 실행 가이드
 │   └── meeting_minutes.md
 └── results/
 ```
+
+Mendeley 데이터는 배포 논문 이름인 DiaBD로도 부릅니다. 문서와 DB의 `source` 값은 `mendeley`로 같습니다.
 
 초기 R·SQL 뼈대의 역할은 유지하고, 통합 데이터를 다루는 실행 코드는 `scripts/`와 `sql/diabetes_integration.sql`에 추가했습니다.
 
@@ -152,8 +160,13 @@ project-R_DB/
 ```bash
 git clone git@github.com:Jaesoon546/project-R_DB.git
 cd project-R_DB
+python3 -m venv .venv && source .venv/bin/activate
+pip install pandas==2.2.3 scikit-learn==1.8.0
 python scripts/prepare_data.py
+cp .Renviron.example ~/.Renviron && chmod 600 ~/.Renviron   # 값 입력 후 R 재시작
 ```
+
+DB 접속은 서버 안에서 `127.0.0.1`로 하거나, 내 PC에서는 SSH 터널을 씁니다(MySQL 포트를 외부에 열지 않음). 자세한 내용은 [실행 가이드](docs/data_workflow.md#3-mysql에-첫-적재)에 있습니다.
 
 ## 정해 둔 규칙
 
