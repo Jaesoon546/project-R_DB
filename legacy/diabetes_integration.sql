@@ -1,4 +1,4 @@
--- For a new installation. Use Rscript scripts/mysql_workflow.R stage to replace existing tables.
+-- 기존 18열 병합본용(legacy). 새 DB 최초 설치 시에만 실행. 기존 테이블 교체는 Rscript legacy/mysql_workflow.R stage
 CREATE TABLE IF NOT EXISTS diabetes_merged_all (
     source VARCHAR(16) NOT NULL,
     source_row INT UNSIGNED NOT NULL,

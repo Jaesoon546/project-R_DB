@@ -45,7 +45,7 @@ Rscript R/prepare_ready.R
 
 아래 적재·검증은 DB 담당이 진행한다. 이미 적재된 테이블을 사용하는 팀원은 [RStudio 팀원 조회](#rstudio-팀원-조회)로 이동한다.
 
-MySQL 적재는 기존 연결 설정의 `DB_HOST`, `DB_PORT`, `DB_USER`, `DB_PASSWORD`를 읽는다. 기본 호스트·포트는 `127.0.0.1:3306`이며 대상은 `diabetes_db`다. R에 DBI·RMariaDB가 필요하다.
+MySQL 적재는 개인 `~/.Renviron`의 `DB_HOST`, `DB_PORT`, `DB_NAME`, `DB_USER`, `DB_PASSWORD`를 읽는다. 기본값은 `127.0.0.1:3306`, `diabetes_db`다. R에 DBI·RMariaDB가 필요하다.
 
 - 최초 적재는 CREATE·SELECT·INSERT가 있는 계정으로 `Rscript scripts/load_ready_mysql.R`을 실행한다. 네 테이블의 삽입은 한 트랜잭션으로 진행하며 이미 행이 있는 테이블이 있으면 중단한다.
 - 이미 적재했으면 `Rscript scripts/load_ready_mysql.R --check`을 실행한다. SELECT 권한으로 열 이름과 학습·평가별 타깃 건수를 CSV와 대조한다.
@@ -60,14 +60,12 @@ MySQL 적재는 기존 연결 설정의 `DB_HOST`, `DB_PORT`, `DB_USER`, `DB_PAS
 
 ### RStudio 팀원 조회
 
-팀원은 [서버 빠른 시작](server_workspace.md#팀원-빠른-시작)에서 본인 Linux 계정으로 RStudio에 로그인하고, 개인 `~/.Renviron`에 `DB_NAME=diabetes_db`와 MySQL 조회 계정을 설정한다. RStudio 콘솔에서 다음을 실행한다.
+팀원은 [서버 빠른 시작](server_workspace.md#팀원-빠른-시작)에서 본인 Linux 계정으로 RStudio에 로그인하고, [개인 DB 설정](server_workspace.md#2-개인-db-설정)을 마친다. RStudio 콘솔에서 다음을 실행한다.
 
 ```r
 setwd("~/work/project-R_DB")
-source("scripts/mysql_workflow.R")
-con <- connect_project()
-brfss <- tryCatch(DBI::dbReadTable(con, "brfss_ready"),
-                  finally = DBI::dbDisconnect(con))
+source("config/db_connect.R")
+brfss <- read_ready("brfss_ready")
 dim(brfss)
 with(brfss, table(split, diabetes))
 ```
@@ -77,6 +75,6 @@ with(brfss, table(split, diabetes))
 | train | 149,592 | 24,742 | 174,334 |
 | test | 64,111 | 10,604 | 74,715 |
 
-기대 차원은 249,049행 × 24열이다. 팀원은 확인 일시·담당자·결과를 [회의록](meeting_minutes.md#회의-및-인수인계-기록)에 남긴다. 다른 분석본은 테이블 이름을 `mendeley_ready`, `pima_ready`, `common_ready` 중 하나로 바꿔 조회한다. 서버 개인 CSV를 사용할 경우 `read.csv("data/processed/ready/brfss_ready.csv", na.strings = "NA")`로 읽고 동일한 집계를 확인한다.
+기대 차원은 249,049행 × 24열이다. 팀원은 확인 일시·담당자·결과를 [회의록](meeting_minutes.md#회의-및-인수인계-기록)에 남긴다. 다른 분석본은 테이블 이름을 `mendeley_ready`, `pima_ready`, `common_ready` 중 하나로 바꿔 조회한다. DB 없이 개인 CSV로 작업할 때는 `read_ready("brfss_ready", from = "csv")`를 사용한다.
 
 전체 결측률과 분할별 음성·양성 수는 [전처리 보고서](preprocessing_report.md)에 있다.

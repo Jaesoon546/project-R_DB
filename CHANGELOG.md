@@ -76,3 +76,12 @@
 
 - BRFSS 주 분석, DiaBD·Pima 보조 분석, 공통본 출처별 비교와 시드 42의 70:30 층화 분할을 회의록과 분석 가이드에 반영했다.
 - 팀원 RStudio 빠른 시작과 BRFSS 조회 대조표를 추가했다. 실제 공용 DB 적재 및 팀원 계정 조회 결과는 인수인계 후 회의록에 기록한다.
+
+## 2026-12-01 — 저장소 구조 정리 (Claude)
+
+- 현재 사용하지 않는 18열 병합본 경로를 `legacy/`로 분리: `scripts/mysql_workflow.R` → `legacy/mysql_workflow.R`, `sql/diabetes_integration.sql` → `legacy/diabetes_integration.sql`, `docs/data_workflow.md` → `legacy/README.md`. 스크립트 안의 경로와 문서 링크를 새 위치로 수정. `R/preprocessing.R`은 `R/prepare_ready.R`가 사용하므로 그대로 둠.
+- 빈 파일 채움: `config/db_connect.R`(DB 연결, `read_ready()`, `split_ready()`), `install_packages.R`, `main.R`(전처리 전체 실행), `R/analysis.R`·`R/modeling.R`(데이터 불러오기까지 준비한 담당자용 시작 파일). 빈 `sql/test_schema.sql`은 적재 건수 확인용 `sql/check_ready.sql`로 대체.
+- 팀원 조회 예제가 legacy 스크립트(`mysql_workflow.R`)에 의존하던 문제 수정 → `config/db_connect.R` 사용.
+- `scripts/load_ready_mysql.R`가 DB 이름을 `diabetes_db`로 고정해 `~/.Renviron`의 `DB_NAME`을 무시하던 문제 수정(기본값은 그대로 `diabetes_db`). `.Renviron.example`에 `DB_NAME=diabetes_db` 기본값 기입.
+- `docs/server_workspace.md`에서 legacy 전처리·조회 절을 `legacy/README.md`로 옮기고 개인 DB 설정 절을 새로 작성. README를 역할별 시작하기·폴더 구조·문서 목록으로 재구성.
+- 검증 범위: 작업 환경에 R이 없어 R 코드는 실행하지 못했음. 경로·링크·문법은 검토로 확인. 서버에서 `Rscript main.R`와 `source("R/modeling.R")` 실행 확인 필요.
