@@ -74,7 +74,7 @@ same_counts <- function(con, table, rows) {
 check_schema <- function(con, tables) {
   for (table in tables) {
     if (!dbExistsTable(con, table) || !setequal(dbListFields(con, table), project_fields)) {
-      stop("Missing or unexpected schema for ", table, ". Follow docs/data_workflow.md.")
+      stop("Missing or unexpected schema for ", table, ". Follow legacy/README.md.")
     }
   }
 }
@@ -99,7 +99,7 @@ load_data <- function(con, rows, tables) {
 }
 
 stage_tables <- function(con) {
-  sql <- readLines("sql/diabetes_integration.sql")
+  sql <- readLines("legacy/diabetes_integration.sql")
   sql <- paste(sql[!startsWith(sql, "--")], collapse = "\n")
   tables <- project_tables("_next")
   for (i in seq_along(tables)) {
@@ -156,7 +156,7 @@ analyze_data <- function(con) {
 main <- function() {
   mode <- commandArgs(trailingOnly = TRUE)
   if (length(mode) != 1L || !mode %in% c("load", "stage", "promote", "analyze")) {
-    stop("Usage: Rscript scripts/mysql_workflow.R load|stage|promote|analyze")
+    stop("Usage: Rscript legacy/mysql_workflow.R load|stage|promote|analyze")
   }
   con <- connect_project()
   on.exit(dbDisconnect(con))

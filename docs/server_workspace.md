@@ -4,21 +4,19 @@
 
 1. 집이나 학원의 **로컬 WSL**에서 본인 키와 서버 계정으로 [SSH 터널을 열고](#rstudio-브라우저용-터널-열기), Windows 브라우저에서 `http://localhost:8787`을 연다. 본인 서버 Linux 계정으로 로그인한다.
 2. 서버에서 개인 작업 사본 `~/work/project-R_DB`를 확인한다. 사본이 있으면 서버 SSH 셸에서 `git -C ~/work/project-R_DB pull --ff-only`를 실행한다. 첫 클론은 서버에서 `mkdir -p ~/work` 실행 후 `git clone https://github.com/Jaesoon546/project-R_DB.git ~/work/project-R_DB`로 진행한다.
-3. 서버의 [개인 환경 설정](#3-기존-병합본을-rstudio에서-조회)에 `DB_HOST=127.0.0.1`, `DB_PORT=3306`, `DB_NAME=diabetes_db`와 발급받은 MySQL 조회 계정을 설정한다. RStudio 세션을 재시작하고 DBI·RMariaDB가 설치되어 있는지 확인한다.
+3. 서버에서 [개인 DB 설정](#2-개인-db-설정)을 마치고 RStudio 세션을 재시작한다. 패키지가 없으면 RStudio 콘솔에서 `source("install_packages.R")`를 실행한다.
 4. [최신 분석본 조회 예제](ready_workflow.md#rstudio-팀원-조회)를 RStudio 콘솔에서 실행한다. DB 담당은 이 전에 [네 테이블 최초 적재·검증](ready_workflow.md#서버에서-적재하고-rstudio에서-읽기)을 확인한다. 팀원 한 명은 BRFSS 조회 결과를 [회의록](meeting_minutes.md)에 기록한다.
 
-## 접속 및 기존 병합본 참고
-
-아래 접속·터널 절차는 최신 분석본에도 적용된다. 기존 18열 병합본의 전처리·조회·교체는 2~4절에서 다룬다.
+## 작업 위치 정리
 
 **WSL에서 GCP 서버에 접속하고, 서버의 개인 폴더에서 GitHub 저장소를 클론합니다.** 브라우저에서 여는 RStudio의 R 세션은 GCP `project-diabetes`에서 실행됩니다. 서버의 R은 같은 서버의 MySQL에 `127.0.0.1:3306`으로 연결합니다.
 
 | 작업 | 장소 | 입력 → 결과 |
 |---|---|---|
 | 터널 열기 | 내 PC의 WSL | SSH → Windows 브라우저에서 서버 RStudio 접속 |
-| 전처리 실습 | 서버의 내 홈 폴더 | 원본 CSV 3개 → 개인 작업 폴더의 통합 CSV와 감사 기록 |
+| 전처리 재현 | 서버의 내 작업 사본 | 원본 CSV 3개 → `data/processed/ready/` 분석본 4개 |
 | DB 데이터 분석 | 서버의 RStudio | MySQL 테이블 조회 → R 데이터프레임 |
-| 공용 DB 적재·교체 | 서버의 SSH 셸, 관리자·적재 계정 | 검증한 통합 CSV → 공용 MySQL 테이블 |
+| 공용 DB 적재 | 서버의 SSH 셸, DB 담당 계정 | 검증한 분석본 CSV → 공용 MySQL 테이블 |
 
 ## 1. 로컬 WSL에서 서버에 접속
 
@@ -109,80 +107,33 @@ git status --short --branch
 ls -lh data/raw
 ```
 
-## 2. 기존 병합본을 RStudio에서 전처리
+## 2. 개인 DB 설정
 
-**서버 RStudio의 R 콘솔**에서 실행합니다. 이 단계에는 DB 계정이나 추가 R 패키지가 필요 없습니다.
+서버의 **개인** `~/.Renviron`에 아래 키를 설정한다. 기존 설정이 있으면 보존하고 값만 채운다. 비밀번호는 저장소나 채팅에 적지 않는다.
 
-```r
-setwd("~/work/project-R_DB")
-list.files("data/raw")
-prep <- new.env()
-source("R/preprocessing.R", local = prep)
-prep$main()
-
-ready_csv <- read.csv("data/processed/merged_analysis_ready.csv")
-with(ready_csv, table(source, diabetes))
+```bash
+cp ~/work/project-R_DB/.Renviron.example ~/.Renviron   # 처음 한 번만. 이미 있으면 직접 편집
+chmod 600 ~/.Renviron
 ```
-
-원본 3종은 `data/raw/`에 있고, 생성 파일은 개인 폴더의 `data/processed/`에 저장됩니다. `R/preprocessing.R`의 규칙을 바꿔 실습하면 생성 파일에 반영됩니다. `audit/`에서 출처별 정제본, 열별 결측 수, Mendeley 검토 플래그를 확인할 수 있습니다.
-
-| 검증 항목 | 기존 기준 결과 |
-|---|---:|
-| 전체 병합본 `merged_all.csv` | 259,736행 × 18열 |
-| 이진 분석본 `merged_analysis_ready.csv` | 255,088행 × 18열 |
-| 제외 | BRFSS 전당뇨 4,631 · Mendeley BMI 6 · Pima BMI 0인 11 |
-| 학습/평가 분할 | 기존 18열 파일에는 `split` 열이 없음 |
-
-전처리를 완료했다면 재실행 전에 생성 파일과 행 수를 확인합니다. 아래는 **RStudio 콘솔**에서 실행합니다.
-
-```r
-setwd("~/work/project-R_DB")
-paths <- file.path("data/processed", c("merged_all.csv", "merged_analysis_ready.csv"))
-stopifnot(all(file.exists(paths)))
-sapply(setNames(paths, basename(paths)), function(path) dim(read.csv(path)))
-```
-
-결과가 전체 259,736행과 이진 분석 255,088행이고 두 파일 모두 18열이면 [공용 DB 조회](#3-기존-병합본을-rstudio에서-조회)로 진행합니다. 이전 5열 테이블을 사용 중이거나 공용 DB에 통합본이 아직 없다면 [관리자 적재·교체](#4-공용-db-적재와-교체)를 확인합니다.
-
-## 3. 기존 병합본을 RStudio에서 조회
-
-서버의 **개인** `~/.Renviron`에 다음 키를 추가하거나 기존 값을 편집합니다. 기존 파일에 설정이 있으면 보존합니다. 파일 권한은 서버 셸에서 `chmod 600 ~/.Renviron`으로 설정할 수 있습니다. 조회할 DB명과 MySQL 조회 계정은 서버에서 발급받은 값을 사용합니다.
 
 ```dotenv
 DB_HOST=127.0.0.1
 DB_PORT=3306
-DB_NAME=
-DB_USER=
-DB_PASSWORD=
+DB_NAME=diabetes_db
+DB_USER=발급받은_조회계정
+DB_PASSWORD=발급받은_비밀번호
 ```
 
-RStudio 세션을 다시 시작한 뒤 아래를 실행합니다. 서버에 DBI와 RMariaDB가 설치되어 있지 않으면 R 콘솔에서 `install.packages(c("DBI", "RMariaDB"))`로 설치합니다.
+RStudio 세션을 다시 시작한 뒤 연결을 확인한다.
 
 ```r
 setwd("~/work/project-R_DB")
-source("scripts/mysql_workflow.R")
-con <- connect_project()
-
-ready_db <- read_project_data(con)
-pima_db <- read_project_data(con, cohort = "pima")
-all_db <- read_project_data(con, dataset = "all")
-DBI::dbDisconnect(con)
-
-with(ready_db, table(source, diabetes))
-nrow(all_db)
+source("config/db_connect.R")
+brfss <- read_ready("brfss_ready")
+dim(brfss)   # 249049 24
 ```
 
-`ready_db`는 검정 및 모델링용 결과이며, 출처에서 제공하지 않는 항목은 결측으로 남습니다. `all_db`는 전당뇨·BMI 결측 행과 원본 라벨을 포함한 감사용 결과입니다. 기존 기준 데이터가 적재되어 있으면 두 결과의 행 수는 각각 255,088과 259,736입니다. `pima_db`처럼 출처를 지정하면 DB에서 필터링합니다. 동일 버전의 개인 전처리 결과와 DB 결과는 `source`와 `source_row`로 대조할 수 있습니다.
-
-예시로 서버 DB에서 가져온 Pima 데이터로 BMI 평균 차이를 확인합니다.
-
-```r
-t.test(bmi ~ diabetes, data = pima_db)
-```
-
-## 4. 공용 DB 적재와 교체
-
-기존 `diabetes_db`에는 구버전 테이블이 있으므로 관리자는 [운영 DB 교체 절차](data_workflow.md#운영-db의-기존-테이블-교체)를 따른다. R로 18열 CSV를 생성하고 `stage`로 검증한 뒤 `promote`로 교체한다. 조회 계정은 교체 후 기존 테이블 이름으로 접속한다.
+기존 18열 병합본의 전처리·조회·교체는 [legacy 가이드](../legacy/README.md)에 있다.
 
 ## 연결 확인
 

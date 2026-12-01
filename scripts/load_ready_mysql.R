@@ -1,4 +1,6 @@
-# Run from the repository root. Requires DBI and RMariaDB.
+# 출처별 분석본 4개를 공용 MySQL에 최초 적재하거나(--check 없이) 적재 상태를 검증한다(--check).
+# 저장소 루트에서 실행. DBI, RMariaDB 필요. 접속 정보는 ~/.Renviron (DB_HOST, DB_PORT, DB_NAME, DB_USER, DB_PASSWORD)
+# Usage: Rscript scripts/load_ready_mysql.R [CSV_DIRECTORY] [--check]
 layout <- list(
   brfss_ready = strsplit(paste(
     "high_bp high_chol chol_check bmi smoker stroke heart_disease_or_attack",
@@ -88,7 +90,7 @@ main <- function(args) {
   port <- suppressWarnings(as.integer(Sys.getenv("DB_PORT", "3306")))
   if (is.na(port) || port < 1L || port > 65535L) stop("Invalid DB_PORT.")
   con <- DBI::dbConnect(RMariaDB::MariaDB(), host = Sys.getenv("DB_HOST", "127.0.0.1"),
-                        port = port, dbname = "diabetes_db", username = user,
+                        port = port, dbname = Sys.getenv("DB_NAME", "diabetes_db"), username = user,
                         password = Sys.getenv("DB_PASSWORD"), load_data_local_infile = FALSE)
   on.exit(DBI::dbDisconnect(con))
   if (check_only) {
