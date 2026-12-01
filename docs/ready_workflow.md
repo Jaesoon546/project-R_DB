@@ -58,6 +58,8 @@ MySQL 적재는 개인 `~/.Renviron`의 `DB_HOST`, `DB_PORT`, `DB_NAME`, `DB_USE
 | `pima_ready` | 538 | 230 | 768 |
 | `common_ready` | 178,573 | 76,532 | 255,105 |
 
+HeidiSQL에서 확인할 때는 적재에 사용한 `DB_NAME`과 같은 스키마(기본값 `diabetes_db`)를 선택한 뒤 [검증 SQL](../sql/check_ready.sql)을 실행한다. 첫 결과의 `active_schema`를 확인하고 네 테이블의 분할·타깃별 건수를 대조한다.
+
 ### RStudio 팀원 조회
 
 팀원은 [서버 빠른 시작](server_workspace.md#팀원-빠른-시작)에서 본인 Linux 계정으로 RStudio에 로그인하고, [개인 DB 설정](server_workspace.md#2-개인-db-설정)을 마친다. RStudio 콘솔에서 다음을 실행한다.
