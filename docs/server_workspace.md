@@ -20,11 +20,11 @@
 
 ## 1. 로컬 WSL에서 서버에 접속
 
-먼저 **내 PC의 WSL**에서 기존에 성공한 일반 SSH 명령을 사용합니다. 서버 주소와 계정은 본인 접속 정보로 바꿉니다. 아래 키 이름은 학원 PC에서 확인된 예시입니다. 다른 PC나 팀원은 자신의 개인키 파일 경로를 지정합니다.
+먼저 **내 PC의 WSL**에서 기존에 성공한 일반 SSH 명령을 사용합니다. 서버 주소와 계정은 본인 접속 정보로 바꿉니다. 아래 개인키 파일명은 예시입니다. 본인 PC에서 접속에 성공한 실제 파일명을 사용합니다. 다른 PC나 팀원은 자신의 개인키 파일 경로를 지정합니다.
 
 ```bash
 SERVER='리눅스계정@서버주소'
-SERVER_KEY="$HOME/.ssh/id_25519_academy"
+SERVER_KEY="$HOME/.ssh/id_ed25519_academy"
 ls -l -- "$SERVER_KEY"
 ssh -i "$SERVER_KEY" -o IdentitiesOnly=yes "$SERVER"
 ```
@@ -42,7 +42,7 @@ ssh -i "$SERVER_KEY" -o IdentitiesOnly=yes "$SERVER"
 
 ```bash
 SERVER='리눅스계정@서버주소'
-SERVER_KEY="$HOME/.ssh/id_25519_academy"
+SERVER_KEY="$HOME/.ssh/id_ed25519_academy"
 ssh -i "$SERVER_KEY" -o IdentitiesOnly=yes -NT -o ExitOnForwardFailure=yes \
   -L 127.0.0.1:8787:127.0.0.1:8787 "$SERVER"
 ```

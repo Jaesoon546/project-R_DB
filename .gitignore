@@ -5,6 +5,4 @@
 *.pem
 *.key
 data/processed/*
-!data/processed/.gitkeep
 results/*
-!results/.gitkeep
