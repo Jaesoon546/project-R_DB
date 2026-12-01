@@ -20,5 +20,6 @@ dir.create("results", showWarnings = FALSE)
 # 1. 로지스틱 회귀: glm(diabetes ~ ., data = train, family = binomial)
 # 2. 의사결정트리: rpart::rpart(diabetes ~ ., data = train, method = "class")
 # 3. 랜덤포레스트: randomForest::randomForest(diabetes ~ ., data = train)
-# 4. test에서 혼동행렬·재현율·정밀도·F1·ROC-AUC 비교 (양성 14%로 불균형, 정확도만 보지 않음)
+# 4. 고정 test에서 PR-AUC·ROC-AUC는 양성(1) 예측 확률로 계산한다.
+# 5. train에서 정한 임계값으로 test의 혼동행렬·재현율·정밀도·F1을 계산하고 양성 건수를 함께 보고한다.
 # 대치·변환·임계값은 train에서만 정한다.
