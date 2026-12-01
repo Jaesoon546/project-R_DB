@@ -35,7 +35,7 @@ Rscript scripts/load_ready_mysql.R          # 최초 적재 (빈 테이블일 �
 Rscript scripts/load_ready_mysql.R --check  # 적재 상태 검증
 ```
 
-HeidiSQL에서는 `sql/check_ready.sql`로 테이블별 건수를 확인한다. 자세한 절차는 [전처리와 DB 적재](docs/ready_workflow.md)에 있다.
+HeidiSQL에서는 적재에 사용한 `DB_NAME`과 같은 스키마를 선택한 뒤 `sql/check_ready.sql`을 실행한다. 첫 결과의 `active_schema`와 네 테이블의 집계를 확인한다. 자세한 절차는 [전처리와 DB 적재](docs/ready_workflow.md)에 있다.
 
 ## 폴더 구조
 
