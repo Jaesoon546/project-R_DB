@@ -94,3 +94,11 @@
 - `tests/`: testthat 단위 테스트 17개(검사 50개). `Rscript tests/run_tests.R`.
 - `scripts/session_info.R` → `docs/session_info.txt`: R·패키지 버전 기록.
 - `main.R`: UTF-8이 아닌 로캘에서 `source()`가 멈추던 문제를 로캘 전환으로 수정.
+
+## 2026-12-06 — v2: 리뷰 코멘트 반영
+
+- `R/analysis_descriptive.R`: 요약 함수화, Wilson CI, 하드코딩 숫자 자동 계산, 색 통일, 그림 파일 저장, DiaBD 검정 추가, 리뷰 제안 1~8 구현.
+- `R/analysis_hypothesis.R`: 단독 실행, 동점 보정 효과크기 r·순위이연 상관, 오즈비 단위 환산, p값 BH 통일, 그림 n·CI 표시, ANOVA·추세·상관·상호작용·공통표 추가.
+- `R/modeling.R`: 팀 정리본(실행 오류·중복 정리) 기반으로 RF, prior 보정 트리, GBM·앙상블, 재현율 80% 비교표, 보정 곡선, Test 최종 평가 추가. 패키지 자동 설치 제거, PRROC 대신 `R/metrics.R`의 `pr_auc()`.
+- 공통 함수 `R/stats_utils.R`, `R/metrics.R`와 단위 테스트(`test-stats_utils.R`, `test-metrics.R`). 전체 테스트 30개.
+- `install_packages.R`에 caret, pROC, gbm, dplyr, tidyr 추가.
