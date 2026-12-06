@@ -18,7 +18,7 @@
 1. [서버 접속](docs/server_workspace.md#팀원-빠른-시작)에서 터널을 열고 RStudio에 로그인한다.
 2. [개인 DB 설정](docs/server_workspace.md#2-개인-db-설정)으로 `~/.Renviron`을 채운다.
 3. 패키지가 없으면 `source("install_packages.R")`를 실행한다.
-4. 통계 담당은 `R/analysis.R`, 모델 담당은 `R/modeling.R`에서 작업한다. 두 파일 모두 데이터를 불러오는 부분까지 준비되어 있다.
+4. 통계 담당은 `R/analysis_descriptive.R`(기술통계·시각화)와 `R/analysis_hypothesis.R`(가설검정·보정 오즈비), 모델 담당은 `R/modeling.R`에서 작업한다.
 
 ```r
 setwd("~/work/project-R_DB")
@@ -33,6 +33,7 @@ parts <- split_ready(brfss)            # parts$train 174,334행, parts$test 74,7
 Rscript main.R                              # 원본 → data/processed/ready/ 분석본 4개 + 그림
 Rscript scripts/load_ready_mysql.R          # 최초 적재 (빈 테이블일 때만)
 Rscript scripts/load_ready_mysql.R --check  # 적재 상태 검증
+Rscript tests/run_tests.R                   # 단위 테스트 + 분석본 검증 (main.R 실행 후)
 ```
 
 HeidiSQL에서는 적재에 사용한 `DB_NAME`과 같은 스키마를 선택한 뒤 `sql/check_ready.sql`을 실행한다. 첫 결과의 `active_schema`와 네 테이블의 집계를 확인한다. 자세한 절차는 [전처리와 DB 적재](docs/ready_workflow.md)에 있다.
@@ -42,16 +43,20 @@ HeidiSQL에서는 적재에 사용한 `DB_NAME`과 같은 스키마를 선택한
 ```
 project-R_DB/
 ├── main.R                    전처리 전체 실행 (prepare_ready → plot_ready)
-├── install_packages.R        필요한 R 패키지 설치
+├── install_packages.R        필요한 R 패키지 설치 (testthat 포함)
 ├── .Renviron.example         DB 접속 설정 예시 (값은 개인 ~/.Renviron에만)
 ├── config/db_connect.R       DB 연결, read_ready(), split_ready()
 ├── R/
 │   ├── preprocessing.R       출처별 정제 함수 (prepare_ready가 사용)
+│   ├── split_utils.R         층화·그룹 분할 함수 (v1에서 분리)
 │   ├── prepare_ready.R       분석본 4개·변수 설명서·전처리 보고서 생성
 │   ├── plot_ready.R          전처리 결과 그림
-│   ├── analysis.R            통계 분석 (통계 담당)
+│   ├── analysis_descriptive.R  기술통계·시각화 (통계 담당)
+│   ├── analysis_hypothesis.R   가설검정·보정 오즈비 (통계 담당)
 │   └── modeling.R            모델링 (모델 담당)
 ├── scripts/load_ready_mysql.R  분석본 4개 MySQL 적재·검증
+├── scripts/session_info.R    실행 환경 기록 → docs/session_info.txt
+├── tests/                    testthat 단위 테스트 (run_tests.R로 실행)
 ├── sql/check_ready.sql       적재 건수 확인 쿼리
 ├── data/raw/                 원본 CSV 3개 (수정하지 않음)
 ├── data/processed/           생성 파일 (Git 제외)
@@ -73,3 +78,12 @@ project-R_DB/
 | [기존 병합본 (legacy)](legacy/README.md) | 18열 병합본 전처리·적재·교체 (기존 DB 테이블 관리용) |
 
 `docs/codebook.md`와 `docs/preprocessing_report.md`는 `R/prepare_ready.R`가 `data/processed/ready/`에 만든 파일을 복사한 것이다. 전처리 규칙을 바꾸면 다시 생성해 복사한다.
+
+## 단계별 업데이트 이력
+
+제출 전 9개 평가 항목(요구사항·구조·가독성·알고리즘·오류 처리·테스트·문서화·재현성·보안)으로 저장소를 자가점검하고, 팀 분석 코드에 단 리뷰 코멘트를 단계별로 반영했다.
+
+| 단계 | 내용 | 관련 평가 항목 |
+|---|---|---|
+| v0 (기준) | 전처리 → 분석본 4개 → MySQL 적재·검증까지 완성. `analysis.R`·`modeling.R`은 TODO, `tests/` 없음 (자가점검 약 66/100) | — |
+| v1 (리뷰 버전) | 팀원이 작성한 분석 코드를 **리뷰 코멘트가 달린 상태 그대로** 등록: `R/analysis_descriptive.R`(기술통계·시각화, 코멘트 `방향`·`[제안 1~8]`), `R/analysis_hypothesis.R`(가설검정, 코멘트 `[보완 1~3]`·`[추가 1~6]`), `R/modeling.R`(로지스틱·결정트리, 코멘트 `[오류]`·`[권장]`·`[확인]`). 함께 저장소 자가점검 리뷰를 반영해 `stratified_split()`을 `R/split_utils.R`로 분리(분석본 CSV 4개 md5 동일), `tests/testthat/` 단위 테스트 17개(검사 50개), `scripts/session_info.R` 환경 기록, `main.R` C 로캘 오류 수정 | 요구사항, 테스트·검증, 코드 구조, 재현성 |

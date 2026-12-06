@@ -6,7 +6,8 @@
 pkgs <- c("DBI", "RMariaDB",        # 공용 MySQL 연결 (config/db_connect.R)
           "rpart", "rpart.plot",    # 의사결정트리
           "randomForest",           # 랜덤포레스트
-          "ggplot2")                # 시각화
+          "ggplot2",                # 시각화
+          "testthat")               # 단위 테스트 (Rscript tests/run_tests.R)
 
 missing <- pkgs[!vapply(pkgs, requireNamespace, logical(1), quietly = TRUE)]
 if (length(missing)) {

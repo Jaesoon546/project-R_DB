@@ -54,21 +54,8 @@ mendeley$glucose[low_glucose] <- NA_real_
 pima <- p[setdiff(names(p), "source_row")]
 names(pima)[names(pima) == "diabetes_status"] <- "diabetes"
 
-# Randomize units inside each label stratum. BRFSS units are whole identical-record
-# groups, so repeated records cannot cross splits. Choose the nearest 70% boundary.
-stratified_split <- function(y, groups = seq_along(y)) {
-  out <- rep("test", length(y))
-  for (label in sort(unique(y))) {
-    idx <- which(y == label)
-    id <- match(groups[idx], unique(groups[idx]))
-    sizes <- tabulate(id)
-    order <- sample.int(length(sizes))
-    totals <- c(0L, cumsum(sizes[order]))
-    n_groups <- which.min(abs(totals - 0.7 * length(idx))) - 1L
-    out[idx[id %in% order[seq_len(n_groups)]]] <- "train"
-  }
-  out
-}
+# 층화 분할: 라벨별 약 70:30, BRFSS 동일 응답 패턴은 한 묶음으로 같은 쪽에 배정 (R/split_utils.R)
+source("R/split_utils.R", local = TRUE, encoding = "UTF-8")
 set.seed(42, kind = "Mersenne-Twister", normal.kind = "Inversion", sample.kind = "Rejection")
 brfss$split <- stratified_split(brfss$diabetes, b_groups)
 mendeley$split <- stratified_split(mendeley$diabetes)

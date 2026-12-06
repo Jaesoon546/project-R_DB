@@ -1,0 +1,14 @@
+기록 일시: 2026-12-06 09:39 UTC
+R: R version 4.3.3 (2024-02-29)
+플랫폼: x86_64-pc-linux-gnu
+로캘(문자 인코딩): C.UTF-8
+
+패키지 버전
+  DBI           1.2.2
+  RMariaDB      미설치
+  rpart         4.1.23
+  randomForest  4.7.1.1
+  ggplot2       3.4.4
+  testthat      3.2.1
+
+난수: set.seed(42, kind = "Mersenne-Twister", normal.kind = "Inversion", sample.kind = "Rejection")

@@ -85,3 +85,12 @@
 - `scripts/load_ready_mysql.R`가 DB 이름을 `diabetes_db`로 고정해 `~/.Renviron`의 `DB_NAME`을 무시하던 문제 수정(기본값은 그대로 `diabetes_db`). `.Renviron.example`에 `DB_NAME=diabetes_db` 기본값 기입.
 - `docs/server_workspace.md`에서 legacy 전처리·조회 절을 `legacy/README.md`로 옮기고 개인 DB 설정 절을 새로 작성. README를 역할별 시작하기·폴더 구조·문서 목록으로 재구성.
 - 검증 범위: 작업 환경에 R이 없어 R 코드는 실행하지 못했음. 경로·링크·문법은 검토로 확인. 서버에서 `Rscript main.R`와 `source("R/modeling.R")` 실행 확인 필요.
+
+## 2026-12-06 — v1: 팀 분석 코드(리뷰 버전) 등록, 테스트·구조·재현성 보강
+
+- 팀 분석 코드 3개를 리뷰 코멘트가 달린 상태로 등록: `R/analysis_descriptive.R`, `R/analysis_hypothesis.R`, `R/modeling.R`. TODO만 있던 `R/analysis.R`는 두 파일로 대체.
+
+- `R/split_utils.R`: `prepare_ready.R`에 있던 층화·그룹 분할 함수를 분리하고 입력 검사 추가. 분석본 CSV 4개는 분리 전과 md5 일치.
+- `tests/`: testthat 단위 테스트 17개(검사 50개). `Rscript tests/run_tests.R`.
+- `scripts/session_info.R` → `docs/session_info.txt`: R·패키지 버전 기록.
+- `main.R`: UTF-8이 아닌 로캘에서 `source()`가 멈추던 문제를 로캘 전환으로 수정.
