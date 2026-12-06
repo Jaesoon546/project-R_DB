@@ -18,7 +18,7 @@
 1. [서버 접속](docs/server_workspace.md#팀원-빠른-시작)에서 터널을 열고 RStudio에 로그인한다.
 2. [개인 DB 설정](docs/server_workspace.md#2-개인-db-설정)으로 `~/.Renviron`을 채운다.
 3. 패키지가 없으면 `source("install_packages.R")`를 실행한다.
-4. 통계 담당은 `R/analysis.R`, 모델 담당은 `R/modeling.R`에서 작업한다. 두 파일 모두 데이터를 불러오는 부분까지 준비되어 있다.
+4. 통계 담당은 `R/analysis_descriptive.R`(기술통계·시각화)와 `R/analysis_hypothesis.R`(가설검정·보정 오즈비), 모델 담당은 `R/modeling.R`에서 작업한다.
 
 ```r
 setwd("~/work/project-R_DB")
@@ -33,6 +33,15 @@ parts <- split_ready(brfss)            # parts$train 174,334행, parts$test 74,7
 Rscript main.R                              # 원본 → data/processed/ready/ 분석본 4개 + 그림
 Rscript scripts/load_ready_mysql.R          # 최초 적재 (빈 테이블일 때만)
 Rscript scripts/load_ready_mysql.R --check  # 적재 상태 검증
+Rscript tests/run_tests.R                   # 단위 테스트 + 분석본 검증 (main.R 실행 후)
+```
+
+**분석·모델링 실행** — 기본은 공용 DB에서 읽고, `READY_FROM=csv`를 붙이면 `main.R`로 만든 개인 CSV를 쓴다. 결과 표는 `results/tables/`, 그림은 `results/figures/`에 저장된다(Git 제외).
+
+```bash
+Rscript R/analysis_descriptive.R   # 기술통계·시각화 (약 10초)
+Rscript R/analysis_hypothesis.R    # 가설검정·보정 오즈비 (약 25초)
+Rscript R/modeling.R               # 모델링·Test 최종 평가 (약 4분)
 ```
 
 HeidiSQL에서는 적재에 사용한 `DB_NAME`과 같은 스키마를 선택한 뒤 `sql/check_ready.sql`을 실행한다. 첫 결과의 `active_schema`와 네 테이블의 집계를 확인한다. 자세한 절차는 [전처리와 DB 적재](docs/ready_workflow.md)에 있다.
@@ -42,16 +51,22 @@ HeidiSQL에서는 적재에 사용한 `DB_NAME`과 같은 스키마를 선택한
 ```
 project-R_DB/
 ├── main.R                    전처리 전체 실행 (prepare_ready → plot_ready)
-├── install_packages.R        필요한 R 패키지 설치
+├── install_packages.R        필요한 R 패키지 설치 (testthat 포함)
 ├── .Renviron.example         DB 접속 설정 예시 (값은 개인 ~/.Renviron에만)
 ├── config/db_connect.R       DB 연결, read_ready(), split_ready()
 ├── R/
 │   ├── preprocessing.R       출처별 정제 함수 (prepare_ready가 사용)
+│   ├── split_utils.R         층화·그룹 분할 함수 (v1에서 분리)
 │   ├── prepare_ready.R       분석본 4개·변수 설명서·전처리 보고서 생성
 │   ├── plot_ready.R          전처리 결과 그림
-│   ├── analysis.R            통계 분석 (통계 담당)
-│   └── modeling.R            모델링 (모델 담당)
+│   ├── analysis_descriptive.R  기술통계·시각화 (통계 담당)
+│   ├── analysis_hypothesis.R   가설검정·보정 오즈비 (통계 담당)
+│   ├── stats_utils.R           Wilson CI·비율표·SMD·RR·윌콕슨 효과크기 (v2)
+│   ├── metrics.R               ROC-AUC·PR-AUC·혼동행렬 지표 (v2)
+│   └── modeling.R            모델링: LR·결정트리·RF·GBM·앙상블, Test 최종 평가 (모델 담당)
 ├── scripts/load_ready_mysql.R  분석본 4개 MySQL 적재·검증
+├── scripts/session_info.R    실행 환경 기록 → docs/session_info.txt
+├── tests/                    testthat 단위 테스트 (run_tests.R로 실행)
 ├── sql/check_ready.sql       적재 건수 확인 쿼리
 ├── data/raw/                 원본 CSV 3개 (수정하지 않음)
 ├── data/processed/           생성 파일 (Git 제외)
@@ -73,3 +88,28 @@ project-R_DB/
 | [기존 병합본 (legacy)](legacy/README.md) | 18열 병합본 전처리·적재·교체 (기존 DB 테이블 관리용) |
 
 `docs/codebook.md`와 `docs/preprocessing_report.md`는 `R/prepare_ready.R`가 `data/processed/ready/`에 만든 파일을 복사한 것이다. 전처리 규칙을 바꾸면 다시 생성해 복사한다.
+
+## 단계별 업데이트 이력
+
+제출 전 9개 평가 항목(요구사항·구조·가독성·알고리즘·오류 처리·테스트·문서화·재현성·보안)으로 저장소를 자가점검하고, 팀 분석 코드에 단 리뷰 코멘트를 단계별로 반영했다.
+
+| 단계 | 내용 | 관련 평가 항목 |
+|---|---|---|
+| v0 (기준) | 전처리 → 분석본 4개 → MySQL 적재·검증까지 완성. `analysis.R`·`modeling.R`은 TODO, `tests/` 없음 (자가점검 약 66/100) | — |
+| v1 (리뷰 버전) | 팀원이 작성한 분석 코드를 **리뷰 코멘트가 달린 상태 그대로** 등록: `R/analysis_descriptive.R`(기술통계·시각화, 코멘트 `방향`·`[제안 1~8]`), `R/analysis_hypothesis.R`(가설검정, 코멘트 `[보완 1~3]`·`[추가 1~6]`), `R/modeling.R`(로지스틱·결정트리, 코멘트 `[오류]`·`[권장]`·`[확인]`). 함께 저장소 자가점검 리뷰를 반영해 `stratified_split()`을 `R/split_utils.R`로 분리(분석본 CSV 4개 md5 동일), `tests/testthat/` 단위 테스트 17개(검사 50개), `scripts/session_info.R` 환경 기록, `main.R` C 로캘 오류 수정 | 요구사항, 테스트·검증, 코드 구조, 재현성 |
+| v2 (리뷰 반영) | **기술통계**: 3번 반복되던 요약 → `summarise_by_dm()`, 비율 CI Wald → Wilson(`rate_table()`), 직접 적은 숫자(572명·n=394 등) 코드로 계산, 색 의미 통일, 모든 그림 파일 저장, DiaBD 성별 분리·카이제곱/피셔·Cramér's V, 제안 1~8(위험요인 개수, BMI 구간 3개 데이터, 연령×BMI 히트맵, 단계별 비율, 상대위험, SMD, 임상 기준선, 결측 패턴). **가설검정**: 단독 실행 가능, 동점 보정 r + 방향 있는 r_rb, 오즈비 단위 환산(BMI 5·혈압 10 mmHg 등), 모든 p값 BH 통일, n·CI 오차막대, ANOVA·Tukey·Kruskal, 추세 검정, 상관, BMI×연령 상호작용, 3개 데이터 공통표. **모델링**: 팀 정리본(실행 오류 수정·중복 제거) + Random Forest, prior 보정 결정트리, GBM·순위 평균 앙상블, 재현율 80% 공통 규칙 비교표, 확률 보정 확인, **Test 최종 평가**. 공통 함수 단위 테스트 추가(총 테스트 30개) | 알고리즘·자료구조, 테스트·검증, 요구사항, 가독성, 문서화 |
+
+### v2 주요 결과 (READY_FROM=csv로 전체 실행해 확인)
+
+| 구분 | 결과 |
+|---|---|
+| 위험요인 개수 (BRFSS) | 0개 2.3% → 1개 7.2% → 2개 17.1% → 3개 30.4% → 4개 45.9% → 5개 59.2% |
+| 보정 오즈비 (BRFSS, 연령·성별 보정) | 고혈압 4.10 (3.99~4.21), BMI 5 증가당 1.61 (1.59~1.62) |
+| BMI×연령 상호작용 | 우도비검정 p < 0.001. BMI 5당 OR: 18-44세 1.43 / 45-64세 1.58 / 65세 이상 1.66 |
+| 가장 강한 단일 지표 | 혈당 (SMD: Pima 1.16, DiaBD 0.87) |
+| 모델 비교 (Validation, 재현율 80% 규칙) | GBM ROC-AUC 0.838 / PR-AUC 0.456, 앙상블 0.837 / 0.452, LR+BMI² 0.835 / 0.447, RF 0.832 / 0.434, LR 0.831 / 0.429, 결정트리(prior) 0.794 / 0.340 |
+| **Test 최종 (LR+BMI², 임계값 0.27)** | ROC-AUC 0.832, PR-AUC 0.442, 재현율 54.1%, 정밀도 42.6%, F1 0.476. Validation(0.835)과 거의 같아 과적합 없음 |
+| Test (재현율 80% 임계값 0.135) | 재현율 79.4%, 정밀도 31.6% |
+
+**한계**: 모델 종류를 바꿔도 ROC-AUC가 0.83~0.84에서 멈춘다. BRFSS 설문 변수에 혈당 같은 검사 수치가 없기 때문이며(Pima는 혈당 포함 시 AUC 0.86), 검사 수치가 있는 데이터 추가가 다음 단계다. 모든 결과는 단면 관찰 자료의 연관성이며 인과나 미래 발병 예측이 아니다.
+
