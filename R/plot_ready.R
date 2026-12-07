@@ -4,21 +4,22 @@ args <- commandArgs(trailingOnly = TRUE)
 if (length(args) > 1L) stop("Usage: Rscript R/plot_ready.R [OUTPUT_PNG]")
 destination <- if (length(args)) args[1L] else "docs/figures/ready_preprocessing.png"
 root <- file.path("data", "processed", "ready")
-tables <- c("brfss", "mendeley", "pima", "common")
+# common_ready는 DB에는 적재하지만 통계·모델링에서 쓰지 않아 그림에서는 뺀다
+tables <- c("brfss", "mendeley", "pima")
 data <- setNames(lapply(tables, function(name) {
   read.csv(file.path(root, paste0(name, "_ready.csv")), na.strings = "NA")
 }), tables)
-labels <- c("BRFSS", "DiaBD", "Pima", "Common")
+labels <- c("BRFSS", "DiaBD", "Pima")
 train <- vapply(data, function(x) sum(x$split == "train"), integer(1))
 sizes <- vapply(data, nrow, integer(1))
 positive <- sapply(data, function(x) c(mean(x$diabetes), mean(x$diabetes[x$split == "train"]),
                                      mean(x$diabetes[x$split == "test"])))
 pima_fields <- c("insulin_2h", "skin_thickness", "diastolic_bp", "bmi", "glucose_ogtt")
 missing_labels <- c("Pima insulin", "Pima skin thickness", "Pima diastolic BP",
-                    "Pima BMI", "Pima glucose", "DiaBD BMI", "DiaBD glucose", "Common BMI")
+                    "Pima BMI", "Pima glucose", "DiaBD BMI", "DiaBD glucose")
 missing_n <- c(colSums(is.na(data$pima[pima_fields])),
-               sum(is.na(data$mendeley$bmi)), sum(is.na(data$mendeley$glucose)), sum(is.na(data$common$bmi)))
-missing_total <- rep(sizes[c("pima", "mendeley", "common")], c(5L, 2L, 1L))
+               sum(is.na(data$mendeley$bmi)), sum(is.na(data$mendeley$glucose)))
+missing_total <- rep(sizes[c("pima", "mendeley")], c(5L, 2L))
 missing <- 100 * missing_n / missing_total
 
 dir.create(dirname(destination), recursive = TRUE, showWarnings = FALSE)

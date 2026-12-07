@@ -171,3 +171,7 @@
 - `scripts/session_info.R`: 기록할 패키지를 `requirements.txt`에서 읽도록 변경(옛 목록에 남은 gbm·pROC 제거). `docs/session_info.txt`는 공용 서버에서 다시 실행해 갱신.
 - `docs/server_workspace.md`: 예시 프롬프트의 실제 계정명을 일반 표기로 변경. `.gitignore`에 OS 임시 파일 추가.
 - 확인: `Rscript main.R` 전처리 재현(분석본 CSV·보고서 동일), `Rscript tests/run_tests.R` 통과(DB 접속 검사 1개는 RMariaDB 없는 환경이라 건너뜀). 분석·모델링 코드 동작은 바꾸지 않음.
+
+## 2026-12-07 — 전처리 그림에서 common 제외
+
+- `R/plot_ready.R`, `docs/figures/ready_preprocessing.png`: 통계·모델링에서 쓰지 않는 `common_ready`를 그림(건수·양성률·결측)에서 뺌. `common_ready` 생성·DB 적재·테스트는 그대로.
