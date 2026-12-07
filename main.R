@@ -3,6 +3,12 @@
 #   결과: data/processed/ready/*.csv, codebook.md, preprocessing_report.md
 #         docs/figures/ready_preprocessing.png
 # 공용 DB 적재는 DB 담당이 따로 실행한다: Rscript scripts/load_ready_mysql.R [--check]
+#
+# 통계분석(v1 EDA → v2 가설검정 → v3 상관분석)까지 이어서 실행하려면 RUN_ANALYSIS=1을 붙인다.
+# (main.R 인수는 prepare_ready.R가 원본 CSV 경로로 읽으므로 옵션은 환경변수로 받는다)
+#   RUN_ANALYSIS=1 Rscript main.R                  분석은 공용 DB에서 읽음
+#   RUN_ANALYSIS=1 READY_FROM=csv Rscript main.R   방금 만든 개인 CSV로 분석
+#   결과: results/tables/*.csv, results/plots/*.png (Git 제외)
 
 if (!file.exists("R/prepare_ready.R")) stop("저장소 루트에서 실행하세요.")
 
@@ -25,3 +31,12 @@ run_step <- function(path) {
 run_step("R/prepare_ready.R")
 run_step("R/plot_ready.R")
 message("완료. 분석본은 data/processed/ready/ 에 있습니다.")
+
+if (identical(Sys.getenv("RUN_ANALYSIS"), "1")) {
+  # Rscript로 실행하면 화면에 그리는 그림(print)은 작업 폴더의 Rplots.pdf에 모인다.
+  analysis_steps <- c("R/analysis_descriptive.R",   # v1 EDA
+                      "R/analysis_hypothesis.R",    # v2 가설검정
+                      "R/analysis_correlation.R")   # v3 상관분석·다중공선성
+  for (path in analysis_steps) run_step(path)
+  message("통계분석 완료. 결과는 results/tables/, results/plots/ 에 있습니다.")
+}

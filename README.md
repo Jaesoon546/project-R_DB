@@ -18,7 +18,7 @@
 1. [서버 접속](docs/server_workspace.md#팀원-빠른-시작)에서 터널을 열고 RStudio에 로그인한다.
 2. [개인 DB 설정](docs/server_workspace.md#2-개인-db-설정)으로 `~/.Renviron`을 채운다.
 3. 패키지가 없으면 `source("install_packages.R")`를 실행한다.
-4. 통계 담당은 `R/analysis_descriptive.R`(기술통계·시각화)와 `R/analysis_hypothesis.R`(가설검정·보정 오즈비), 모델 담당은 `R/modeling.R`에서 작업한다.
+4. 통계 담당은 `R/analysis_descriptive.R`(v1 EDA), `R/analysis_hypothesis.R`(v2 가설검정), `R/analysis_correlation.R`(v3 상관분석·다중공선성), 모델 담당은 `R/modeling.R`에서 작업한다.
 
 ```r
 setwd("~/work/project-R_DB")
@@ -36,13 +36,16 @@ Rscript scripts/load_ready_mysql.R --check  # 적재 상태 검증
 Rscript tests/run_tests.R                   # 단위 테스트 + 분석본 검증 (main.R 실행 후)
 ```
 
-**분석·모델링 실행** — 기본은 공용 DB에서 읽고, `READY_FROM=csv`를 붙이면 `main.R`로 만든 개인 CSV를 쓴다. 결과 표는 `results/tables/`, 그림은 `results/figures/`에 저장된다(Git 제외).
+**분석·모델링 실행** — 기본은 공용 DB에서 읽고, `READY_FROM=csv`를 붙이면 `main.R`로 만든 개인 CSV를 쓴다. 통계분석 결과 표는 `results/tables/`, 그림은 `results/plots/`(모델링 그림은 `results/figures/`)에 저장된다(Git 제외).
 
 ```bash
-Rscript R/analysis_descriptive.R   # 기술통계·시각화 (약 10초)
-Rscript R/analysis_hypothesis.R    # 가설검정·보정 오즈비 (약 25초)
+RUN_ANALYSIS=1 READY_FROM=csv Rscript main.R   # 전처리 → 통계 v1 EDA → v2 가설검정 → v3 상관분석 (약 1분)
+Rscript R/analysis_descriptive.R   # v1 EDA만
+Rscript R/analysis_correlation.R   # v3 상관분석만
 Rscript R/modeling.R               # 모델링·Test 최종 평가 (약 4분)
 ```
+
+`R/analysis_hypothesis.R`은 패키지를 직접 불러오지 않아 v1 다음에 실행한다(`main.R`은 이 순서로 실행).
 
 HeidiSQL에서는 적재에 사용한 `DB_NAME`과 같은 스키마를 선택한 뒤 `sql/check_ready.sql`을 실행한다. 첫 결과의 `active_schema`와 네 테이블의 집계를 확인한다. 자세한 절차는 [전처리와 DB 적재](docs/ready_workflow.md)에 있다.
 
@@ -50,7 +53,7 @@ HeidiSQL에서는 적재에 사용한 `DB_NAME`과 같은 스키마를 선택한
 
 ```
 project-R_DB/
-├── main.R                    전처리 전체 실행 (prepare_ready → plot_ready)
+├── main.R                    전처리 전체 실행 (prepare_ready → plot_ready), RUN_ANALYSIS=1이면 통계 v1~v3까지
 ├── install_packages.R        필요한 R 패키지 설치 (testthat 포함)
 ├── .Renviron.example         DB 접속 설정 예시 (값은 개인 ~/.Renviron에만)
 ├── config/db_connect.R       DB 연결, read_ready(), split_ready()
@@ -59,8 +62,9 @@ project-R_DB/
 │   ├── split_utils.R         층화·그룹 분할 함수 (v1에서 분리)
 │   ├── prepare_ready.R       분석본 4개·변수 설명서·전처리 보고서 생성
 │   ├── plot_ready.R          전처리 결과 그림
-│   ├── analysis_descriptive.R  기술통계·시각화 (통계 담당)
-│   ├── analysis_hypothesis.R   가설검정·보정 오즈비 (통계 담당)
+│   ├── analysis_descriptive.R  통계 v1: EDA 기술통계·시각화 (통계 담당)
+│   ├── analysis_hypothesis.R   통계 v2: 가설검정·보정 오즈비 (통계 담당)
+│   ├── analysis_correlation.R  통계 v3: 상관분석·다중공선성 VIF (통계 담당, 진행 중)
 │   ├── stats_utils.R           Wilson CI·비율표·SMD·RR·윌콕슨 효과크기 (v2)
 │   ├── metrics.R               ROC-AUC·PR-AUC·혼동행렬 지표 (v2)
 │   └── modeling.R            모델링: LR·결정트리·RF·GBM·앙상블, Test 최종 평가 (모델 담당)
@@ -98,6 +102,16 @@ project-R_DB/
 | v0 (기준) | 전처리 → 분석본 4개 → MySQL 적재·검증까지 완성. `analysis.R`·`modeling.R`은 TODO, `tests/` 없음 (자가점검 약 66/100) | — |
 | v1 (리뷰 버전) | 팀원이 작성한 분석 코드를 **리뷰 코멘트가 달린 상태 그대로** 등록: `R/analysis_descriptive.R`(기술통계·시각화, 코멘트 `방향`·`[제안 1~8]`), `R/analysis_hypothesis.R`(가설검정, 코멘트 `[보완 1~3]`·`[추가 1~6]`), `R/modeling.R`(로지스틱·결정트리, 코멘트 `[오류]`·`[권장]`·`[확인]`). 함께 저장소 자가점검 리뷰를 반영해 `stratified_split()`을 `R/split_utils.R`로 분리(분석본 CSV 4개 md5 동일), `tests/testthat/` 단위 테스트 17개(검사 50개), `scripts/session_info.R` 환경 기록, `main.R` C 로캘 오류 수정 | 요구사항, 테스트·검증, 코드 구조, 재현성 |
 | v2 (리뷰 반영) | **기술통계**: 3번 반복되던 요약 → `summarise_by_dm()`, 비율 CI Wald → Wilson(`rate_table()`), 직접 적은 숫자(572명·n=394 등) 코드로 계산, 색 의미 통일, 모든 그림 파일 저장, DiaBD 성별 분리·카이제곱/피셔·Cramér's V, 제안 1~8(위험요인 개수, BMI 구간 3개 데이터, 연령×BMI 히트맵, 단계별 비율, 상대위험, SMD, 임상 기준선, 결측 패턴). **가설검정**: 단독 실행 가능, 동점 보정 r + 방향 있는 r_rb, 오즈비 단위 환산(BMI 5·혈압 10 mmHg 등), 모든 p값 BH 통일, n·CI 오차막대, ANOVA·Tukey·Kruskal, 추세 검정, 상관, BMI×연령 상호작용, 3개 데이터 공통표. **모델링**: 팀 정리본(실행 오류 수정·중복 제거) + Random Forest, prior 보정 결정트리, GBM·순위 평균 앙상블, 재현율 80% 공통 규칙 비교표, 확률 보정 확인, **Test 최종 평가**. 공통 함수 단위 테스트 추가(총 테스트 30개) | 알고리즘·자료구조, 테스트·검증, 요구사항, 가독성, 문서화 |
+
+### 통계분석 파트 단계별 이력 (통계 담당)
+
+통계 담당이 EDA → 가설검정 → 상관분석 순서로 단계적으로 진행한 최종본이다. 위 리뷰 단계(v1·v2)의 분석 코드는 이 파일들로 교체되었고, 이전 리뷰 반영본은 Git 기록(PR #2)에 남아 있다.
+
+| 단계 | 파일 | 내용 | 주요 산출물 (`results/`) |
+|---|---|---|---|
+| 통계 v1 — EDA | `R/analysis_descriptive.R` | 세 데이터셋 당뇨 여부별 요약(평균·중앙값·사분위·0 비율), 연령대별 유병률, 이진 위험요인 비교와 시각화 | `tables/*_summary_by_diabetes.csv`, `*_age_diabetes_rate.csv`, `brfss_binary_diff.csv`, `mendeley_binary_rate_ci.csv` |
+| 통계 v2 — 가설검정 | `R/analysis_hypothesis.R` | 연속형(정규성·등분산에 따라 t/Welch/Wilcoxon, 효과크기 r)·이진형(카이제곱/피셔, OR) 검정 함수, 연령·성별 보정 OR, BH 보정, 표·그림에 한 문장 결론 자동 삽입, ANOVA·Tukey, 연령 추세 검정, BMI×연령 상호작용, 세 데이터 공통표 | `tables/*_practical_*.csv`, `common_summary_3datasets.csv`, `plots/1_*~3_*.png`, `add1·2·4_*.png` |
+| 통계 v3 — 상관분석 (진행 중) | `R/analysis_correlation.R` | Pearson·Spearman 상관행렬, 당뇨와의 상관 순위, VIF 다중공선성, 독립변수 고상관 쌍(\|ρ\| ≥ 0.5), DiaBD 키·체중 제거 전후 VIF 비교. 파일 안 `[보완 1~3]`은 마무리 때 반영 예정 | `tables/*_cor_target.csv`, `*_vif.csv`, `all_datasets_high_cor_pairs.csv`, `mendeley_vif_before_after.csv`, `plots/*_corrplot.png`, `*_pheatmap.png` |
 
 ### v2 주요 결과 (READY_FROM=csv로 전체 실행해 확인)
 

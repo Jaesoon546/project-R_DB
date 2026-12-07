@@ -10,6 +10,9 @@ pkgs <- c("DBI", "RMariaDB",        # 공용 MySQL 연결 (config/db_connect.R)
           "caret", "pROC",          # 그룹 분할·혼동행렬, ROC-AUC (modeling.R)
           "dplyr", "tidyr",         # 분석 데이터 처리 (analysis_*.R)
           "ggplot2",                # 시각화
+          "corrplot", "pheatmap",   # 상관행렬·군집 히트맵 (analysis_correlation.R)
+          "car",                    # 다중공선성 VIF (analysis_correlation.R)
+          "PerformanceAnalytics",   # 산점도 행렬 chart.Correlation (analysis_correlation.R)
           "testthat")               # 단위 테스트 (Rscript tests/run_tests.R)
 
 missing <- pkgs[!vapply(pkgs, requireNamespace, logical(1), quietly = TRUE)]
