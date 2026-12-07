@@ -34,6 +34,9 @@ message("완료. 분석본은 data/processed/ready/ 에 있습니다.")
 
 if (identical(Sys.getenv("RUN_ANALYSIS"), "1")) {
   # Rscript로 실행하면 화면에 그리는 그림(print)은 작업 폴더의 Rplots.pdf에 모인다.
+  # requirements.txt의 패키지를 확인(없으면 설치)하고 모두 불러온다
+  options(load_requirements = TRUE)
+  source("install_packages.R", encoding = "UTF-8")
   analysis_steps <- c("R/analysis_descriptive.R",   # v1 EDA
                       "R/analysis_hypothesis.R",    # v2 가설검정
                       "R/analysis_correlation.R")   # v3 상관분석·다중공선성

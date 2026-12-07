@@ -17,7 +17,7 @@
 
 1. [서버 접속](docs/server_workspace.md#팀원-빠른-시작)에서 터널을 열고 RStudio에 로그인한다.
 2. [개인 DB 설정](docs/server_workspace.md#2-개인-db-설정)으로 `~/.Renviron`을 채운다.
-3. 패키지가 없으면 `source("install_packages.R")`를 실행한다.
+3. RStudio 콘솔에서 `source("install_packages.R")`를 실행한다. `requirements.txt`에 적힌 패키지 16개 중 없는 것만 설치하고 모두 불러온다. 패키지를 추가할 때는 `requirements.txt`에 한 줄 넣는다.
 4. 통계 담당은 `R/analysis_descriptive.R`(v1 EDA), `R/analysis_hypothesis.R`(v2 가설검정), `R/analysis_correlation.R`(v3 상관분석·다중공선성), 모델 담당은 `R/modeling.R`에서 작업한다.
 
 ```r
@@ -54,7 +54,8 @@ HeidiSQL에서는 적재에 사용한 `DB_NAME`과 같은 스키마를 선택한
 ```
 project-R_DB/
 ├── main.R                    전처리 전체 실행 (prepare_ready → plot_ready), RUN_ANALYSIS=1이면 통계 v1~v3까지
-├── install_packages.R        필요한 R 패키지 설치 (testthat 포함)
+├── requirements.txt          필요한 R 패키지 목록 (한 줄에 하나)
+├── install_packages.R        requirements.txt 패키지 설치 + 불러오기 (source 한 번)
 ├── .Renviron.example         DB 접속 설정 예시 (값은 개인 ~/.Renviron에만)
 ├── config/db_connect.R       DB 연결, read_ready(), split_ready()
 ├── R/

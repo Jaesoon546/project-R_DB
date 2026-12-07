@@ -119,3 +119,10 @@
 - `R/analysis_hypothesis.R`: 결과표 열 이름(`연령성별_감안_당뇨가능성_배수`, `단순비교_당뇨가능성_배수`, `BMI5증가당_당뇨가능성_배수`, `배수_표기`), 자동 결론 문장, 상호작용 그림 제목·축, 주석. 표 파일 `brfss_bmi_age_interaction_or.csv` → `brfss_bmi_age_interaction.csv`. 연령·성별 보정이 없는 변수(성별 등)는 "단순 비교"로 구분해 표기.
 - `R/modeling.R` 계수표 열 `Odds_Ratio` → `당뇨가능성_배수`, `R/analysis_correlation.R` 주석 1곳, legacy 출력 문구, README·CHANGELOG 문구.
 - 확인: `RUN_ANALYSIS=1 READY_FROM=csv Rscript main.R` 실행 성공(표 25개·그림 15개), 테스트 30개 통과.
+
+## 2026-12-07 — requirements.txt로 패키지 한 번에 설치
+
+- `requirements.txt`: 코드에서 쓰는 R 패키지 16개 목록(용도 주석 포함). 패키지 추가는 이 파일에 한 줄.
+- `install_packages.R`: requirements.txt를 읽어 없는 패키지만 설치하고, RStudio에서 `source()`하면 모두 불러온다(Rscript 실행 시 설치 확인만). dplyr·ggplot2·tidyr를 마지막에 불러와 이름이 겹치는 함수(car::recode 등)보다 우선.
+- `main.R`: `RUN_ANALYSIS=1`일 때 분석 전에 requirements.txt 패키지를 확인·불러옴.
+- `tests/testthat/test-requirements.R`: 목록 읽기 검사, R 코드의 `library()`·`::` 패키지가 모두 requirements.txt에 있는지 검사. 전체 테스트 32개.
