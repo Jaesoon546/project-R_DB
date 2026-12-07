@@ -185,3 +185,8 @@
 
 - `docs/session_info.txt`: 공용 서버에서 `Rscript scripts/session_info.R`로 기록한 환경(R 4.6.2, requirements.txt 패키지 14개 버전)으로 교체. 옛 gbm·pROC 줄 제거.
 - `docs/preprocessing_report.md`: 검증 환경 R 버전을 4.6.2(공용 서버)로 맞춤.
+
+## 2026-12-07 — 원본 데이터 출처·라이선스 표기
+
+- `data/raw/README.md` 추가: 원본 CSV 3개의 원 저작자, 배포 링크, DOI, 라이선스, 변경 여부, 미확인 항목.
+- README에 데이터 출처 표 추가, `docs/data_analysis.md`의 "라이선스 확인 필요" 문구를 확인 결과로 교체. DiaBD는 CC BY 4.0 확인, BRFSS 가공본(Kaggle)과 Pima의 재배포 조건은 미확인.

@@ -40,7 +40,7 @@
 
 ## 2. Mendeley
 
-5,288행, 15열. 인구학·활력징후·혈당·신체계측·병력 및 당뇨 분류가 들어 있습니다. [DiaBD 후보 원본](https://data.mendeley.com/datasets/m8cgwxs9s6/2)의 설명과 컬럼이 일치하는 것으로 보이나 정확한 버전·수집기관·측정 방식·라이선스는 원본 다운로드 기록 확인 필요.
+5,288행, 15열. 인구학·활력징후·혈당·신체계측·병력 및 당뇨 분류가 들어 있습니다. [DiaBD 후보 원본](https://data.mendeley.com/datasets/m8cgwxs9s6/2)의 설명과 컬럼이 일치합니다. 라이선스는 CC BY 4.0(2026-12-07 확인)이고, 받은 버전(1 또는 2)은 다운로드 기록이 없어 미확인입니다. 출처 표기는 [data/raw/README.md](../data/raw/README.md)를 따릅니다.
 
 | 컬럼 | 의미 | 관측 범위 / 빈도 | 활용 |
 |---|---|---|---|
@@ -116,4 +116,4 @@
 ## 6. 서버 입력 검증과 출처 확인
 
 - [서버 빠른 시작](server_workspace.md)에서 팀원 계정으로 조회한다. 네 테이블의 적재 확인은 DB 담당이 수행하고, 팀원은 BRFSS의 차원과 분할·라벨 집계를 대조한 뒤 [회의록](meeting_minutes.md)에 남긴다.
-- 원본 배포 버전·다운로드 기록·재배포 조건은 확인 중이다. 자료 설명은 [BRFSS 가공본](https://www.kaggle.com/datasets/alexteboul/diabetes-health-indicators-dataset), [DiaBD 원 논문](https://pmc.ncbi.nlm.nih.gov/articles/PMC12221696/), [Pima 보정 정의](https://search.r-project.org/CRAN/refmans/mlbench/help/PimaIndiansDiabetes.html)를 참고한다.
+- 출처·라이선스 확인 결과(2026-12-07)는 [data/raw/README.md](../data/raw/README.md)에 정리했다. DiaBD는 CC BY 4.0으로 확인했고, BRFSS 가공본(Kaggle)과 Pima의 재배포 조건은 미확인이다. 자료 설명은 [BRFSS 가공본](https://www.kaggle.com/datasets/alexteboul/diabetes-health-indicators-dataset), [DiaBD 원 논문](https://pmc.ncbi.nlm.nih.gov/articles/PMC12221696/), [Pima 보정 정의](https://search.r-project.org/CRAN/refmans/mlbench/help/PimaIndiansDiabetes.html)를 참고한다.
