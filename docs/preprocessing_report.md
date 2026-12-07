@@ -81,7 +81,7 @@
 
 ## 재현
 
-검증 환경 R version 4.5.0 (2025-04-11). 기본 R로 실행한다.
+검증 환경 R version 4.6.2 (2026-10-29, 공용 서버). 기본 R로 실행한다.
 
 ```bash
 Rscript R/prepare_ready.R
