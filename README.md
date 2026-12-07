@@ -63,7 +63,7 @@ project-R_DB/
 │   ├── prepare_ready.R       분석본 4개·변수 설명서·전처리 보고서 생성
 │   ├── plot_ready.R          전처리 결과 그림
 │   ├── analysis_descriptive.R  통계 v1: EDA 기술통계·시각화 (통계 담당)
-│   ├── analysis_hypothesis.R   통계 v2: 가설검정·보정 오즈비 (통계 담당)
+│   ├── analysis_hypothesis.R   통계 v2: 가설검정·연령·성별 감안 당뇨 가능성 배수 (통계 담당)
 │   ├── analysis_correlation.R  통계 v3: 상관분석·다중공선성 VIF (통계 담당, 진행 중)
 │   ├── stats_utils.R           Wilson CI·비율표·SMD·RR·윌콕슨 효과크기 (v2)
 │   ├── metrics.R               ROC-AUC·PR-AUC·혼동행렬 지표 (v2)
@@ -101,7 +101,7 @@ project-R_DB/
 |---|---|---|
 | v0 (기준) | 전처리 → 분석본 4개 → MySQL 적재·검증까지 완성. `analysis.R`·`modeling.R`은 TODO, `tests/` 없음 (자가점검 약 66/100) | — |
 | v1 (리뷰 버전) | 팀원이 작성한 분석 코드를 **리뷰 코멘트가 달린 상태 그대로** 등록: `R/analysis_descriptive.R`(기술통계·시각화, 코멘트 `방향`·`[제안 1~8]`), `R/analysis_hypothesis.R`(가설검정, 코멘트 `[보완 1~3]`·`[추가 1~6]`), `R/modeling.R`(로지스틱·결정트리, 코멘트 `[오류]`·`[권장]`·`[확인]`). 함께 저장소 자가점검 리뷰를 반영해 `stratified_split()`을 `R/split_utils.R`로 분리(분석본 CSV 4개 md5 동일), `tests/testthat/` 단위 테스트 17개(검사 50개), `scripts/session_info.R` 환경 기록, `main.R` C 로캘 오류 수정 | 요구사항, 테스트·검증, 코드 구조, 재현성 |
-| v2 (리뷰 반영) | **기술통계**: 3번 반복되던 요약 → `summarise_by_dm()`, 비율 CI Wald → Wilson(`rate_table()`), 직접 적은 숫자(572명·n=394 등) 코드로 계산, 색 의미 통일, 모든 그림 파일 저장, DiaBD 성별 분리·카이제곱/피셔·Cramér's V, 제안 1~8(위험요인 개수, BMI 구간 3개 데이터, 연령×BMI 히트맵, 단계별 비율, 상대위험, SMD, 임상 기준선, 결측 패턴). **가설검정**: 단독 실행 가능, 동점 보정 r + 방향 있는 r_rb, 오즈비 단위 환산(BMI 5·혈압 10 mmHg 등), 모든 p값 BH 통일, n·CI 오차막대, ANOVA·Tukey·Kruskal, 추세 검정, 상관, BMI×연령 상호작용, 3개 데이터 공통표. **모델링**: 팀 정리본(실행 오류 수정·중복 제거) + Random Forest, prior 보정 결정트리, GBM·순위 평균 앙상블, 재현율 80% 공통 규칙 비교표, 확률 보정 확인, **Test 최종 평가**. 공통 함수 단위 테스트 추가(총 테스트 30개) | 알고리즘·자료구조, 테스트·검증, 요구사항, 가독성, 문서화 |
+| v2 (리뷰 반영) | **기술통계**: 3번 반복되던 요약 → `summarise_by_dm()`, 비율 CI Wald → Wilson(`rate_table()`), 직접 적은 숫자(572명·n=394 등) 코드로 계산, 색 의미 통일, 모든 그림 파일 저장, DiaBD 성별 분리·카이제곱/피셔·Cramér's V, 제안 1~8(위험요인 개수, BMI 구간 3개 데이터, 연령×BMI 히트맵, 단계별 비율, 상대위험, SMD, 임상 기준선, 결측 패턴). **가설검정**: 단독 실행 가능, 동점 보정 r + 방향 있는 r_rb, 당뇨 가능성 배수 단위 환산(BMI 5·혈압 10 mmHg 등), 모든 p값 BH 통일, n·CI 오차막대, ANOVA·Tukey·Kruskal, 추세 검정, 상관, BMI×연령 상호작용, 3개 데이터 공통표. **모델링**: 팀 정리본(실행 오류 수정·중복 제거) + Random Forest, prior 보정 결정트리, GBM·순위 평균 앙상블, 재현율 80% 공통 규칙 비교표, 확률 보정 확인, **Test 최종 평가**. 공통 함수 단위 테스트 추가(총 테스트 30개) | 알고리즘·자료구조, 테스트·검증, 요구사항, 가독성, 문서화 |
 
 ### 통계분석 파트 단계별 이력 (통계 담당)
 
@@ -110,7 +110,7 @@ project-R_DB/
 | 단계 | 파일 | 내용 | 주요 산출물 (`results/`) |
 |---|---|---|---|
 | 통계 v1 — EDA | `R/analysis_descriptive.R` | 세 데이터셋 당뇨 여부별 요약(평균·중앙값·사분위·0 비율), 연령대별 유병률, 이진 위험요인 비교와 시각화 | `tables/*_summary_by_diabetes.csv`, `*_age_diabetes_rate.csv`, `brfss_binary_diff.csv`, `mendeley_binary_rate_ci.csv` |
-| 통계 v2 — 가설검정 | `R/analysis_hypothesis.R` | 연속형(정규성·등분산에 따라 t/Welch/Wilcoxon, 효과크기 r)·이진형(카이제곱/피셔, OR) 검정 함수, 연령·성별 보정 OR, BH 보정, 표·그림에 한 문장 결론 자동 삽입, ANOVA·Tukey, 연령 추세 검정, BMI×연령 상호작용, 세 데이터 공통표 | `tables/*_practical_*.csv`, `common_summary_3datasets.csv`, `plots/1_*~3_*.png`, `add1·2·4_*.png` |
+| 통계 v2 — 가설검정 | `R/analysis_hypothesis.R` | 연속형(정규성·등분산에 따라 t/Welch/Wilcoxon, 효과크기 r)·이진형(카이제곱/피셔, 당뇨 가능성 배수) 검정 함수, 연령·성별을 감안한 당뇨 가능성 배수, BH 보정, 표·그림에 한 문장 결론 자동 삽입, ANOVA·Tukey, 연령 추세 검정, BMI×연령 상호작용, 세 데이터 공통표 | `tables/*_practical_*.csv`, `common_summary_3datasets.csv`, `plots/1_*~3_*.png`, `add1·2·4_*.png` |
 | 통계 v3 — 상관분석 (진행 중) | `R/analysis_correlation.R` | Pearson·Spearman 상관행렬, 당뇨와의 상관 순위, VIF 다중공선성, 독립변수 고상관 쌍(\|ρ\| ≥ 0.5), DiaBD 키·체중 제거 전후 VIF 비교. 파일 안 `[보완 1~3]`은 마무리 때 반영 예정 | `tables/*_cor_target.csv`, `*_vif.csv`, `all_datasets_high_cor_pairs.csv`, `mendeley_vif_before_after.csv`, `plots/*_corrplot.png`, `*_pheatmap.png` |
 
 ### v2 주요 결과 (READY_FROM=csv로 전체 실행해 확인)
@@ -118,12 +118,14 @@ project-R_DB/
 | 구분 | 결과 |
 |---|---|
 | 위험요인 개수 (BRFSS) | 0개 2.3% → 1개 7.2% → 2개 17.1% → 3개 30.4% → 4개 45.9% → 5개 59.2% |
-| 보정 오즈비 (BRFSS, 연령·성별 보정) | 고혈압 4.10 (3.99~4.21), BMI 5 증가당 1.61 (1.59~1.62) |
-| BMI×연령 상호작용 | 우도비검정 p < 0.001. BMI 5당 OR: 18-44세 1.43 / 45-64세 1.58 / 65세 이상 1.66 |
+| 연령·성별을 감안한 당뇨 가능성 (BRFSS) | 고혈압이 있으면 약 4.1배 (3.99~4.21), BMI가 5 오르면 약 1.6배 (1.59~1.62) |
+| BMI×연령 상호작용 | 우도비검정 p < 0.001. BMI가 5 오를 때 당뇨 가능성: 18-44세 약 1.43배 / 45-64세 약 1.58배 / 65세 이상 약 1.66배 (나이가 많을수록 BMI 영향이 큼) |
 | 가장 강한 단일 지표 | 혈당 (SMD: Pima 1.16, DiaBD 0.87) |
 | 모델 비교 (Validation, 재현율 80% 규칙) | GBM ROC-AUC 0.838 / PR-AUC 0.456, 앙상블 0.837 / 0.452, LR+BMI² 0.835 / 0.447, RF 0.832 / 0.434, LR 0.831 / 0.429, 결정트리(prior) 0.794 / 0.340 |
 | **Test 최종 (LR+BMI², 임계값 0.27)** | ROC-AUC 0.832, PR-AUC 0.442, 재현율 54.1%, 정밀도 42.6%, F1 0.476. Validation(0.835)과 거의 같아 과적합 없음 |
 | Test (재현율 80% 임계값 0.135) | 재현율 79.4%, 정밀도 31.6% |
+
+"당뇨 가능성 배수"는 로지스틱 회귀 계수를 지수 변환한 값이다. 나이·성별 등 함께 넣은 조건이 같을 때, 해당 요인이 있거나 1단위(BMI는 5) 늘면 당뇨 가능성이 몇 배가 되는지로 읽는다. 1보다 크면 위험 쪽, 1보다 작으면 보호 쪽이다.
 
 **한계**: 모델 종류를 바꿔도 ROC-AUC가 0.83~0.84에서 멈춘다. BRFSS 설문 변수에 혈당 같은 검사 수치가 없기 때문이며(Pima는 혈당 포함 시 AUC 0.86), 검사 수치가 있는 데이터 추가가 다음 단계다. 모든 결과는 단면 관찰 자료의 연관성이며 인과나 미래 발병 예측이 아니다.
 

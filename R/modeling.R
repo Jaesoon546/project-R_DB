@@ -326,7 +326,7 @@ stopifnot(
   !anyNA(coef(logistic_model))
 )
 
-# 회귀계수 및 Odds Ratio 결과표
+# 회귀계수와 당뇨 가능성 배수 결과표 (exp(계수): 1보다 크면 해당 변수가 1 증가할 때 당뇨 가능성이 그 배수만큼 커짐)
 coef_table <- summary(logistic_model)$coefficients
 
 logistic_coef <- data.frame(
@@ -335,20 +335,20 @@ logistic_coef <- data.frame(
   Std_Error  = coef_table[, 2],
   Z_value    = coef_table[, 3],
   P_value    = coef_table[, 4],
-  Odds_Ratio = exp(coef_table[, 1]),
+  당뇨가능성_배수 = exp(coef_table[, 1]),
   CI_Lower   = exp(coef_table[, 1] - 1.96 * coef_table[, 2]),
   CI_Upper   = exp(coef_table[, 1] + 1.96 * coef_table[, 2])
 )
 rownames(logistic_coef) <- NULL
 print(logistic_coef)
 
-# BMI 5단위 증가에 따른 Odds Ratio
+# BMI가 5 오를 때 당뇨 가능성 배수
 bmi_coef <- coef(logistic_model)["bmi"]
 bmi_se   <- coef_table["bmi", "Std. Error"]
 
 bmi_or5 <- data.frame(
   Variable   = "BMI (+5)",
-  Odds_Ratio = exp(5 * bmi_coef),
+  당뇨가능성_배수 = exp(5 * bmi_coef),
   CI_Lower   = exp(5 * (bmi_coef - 1.96 * bmi_se)),
   CI_Upper   = exp(5 * (bmi_coef + 1.96 * bmi_se))
 )
@@ -1148,7 +1148,7 @@ ggsave("results/figures/lr_calibration.png", p_cal, width = 6, height = 6, dpi =
 # 13. Test 최종 평가  (리뷰 ①)
 # Validation에서 고른 모델과 임계값을 Test(74,715명)에 '한 번만' 적용한다.
 # Test 결과를 보고 다시 모델이나 임계값을 바꾸지 않는다.
-#   최종 모델: LR + BMI² — Validation에서 앙상블·GBM과 AUC 차이가 0.003 이내이고, 해석(오즈비)이 쉬움
+#   최종 모델: LR + BMI² — Validation에서 앙상블·GBM과 AUC 차이가 0.003 이내이고, 해석(변수가 늘 때 당뇨 가능성이 몇 배가 되는지)이 쉬움
 #   임계값 : 고정 임계값(F1 최대와 PR 균형의 중간) / 재현율 80% 임계값 두 가지를 미리 정해 둠
 # ==================================================
 final_model      <- logistic_poly_bmi

@@ -61,7 +61,7 @@ analyze_numeric_practical <- function(df, num_vars, dataset_name, control_vars =
     # 3. 모수 검정(t-test)
     t_res <- t.test(g1, g0, var.equal = is_equal_var)
     
-    # 4. 보정 오즈비(Adjusted OR)
+    # 4. 연령·성별을 감안한 당뇨 가능성 배수 (로지스틱 회귀 계수를 exp로 변환, 1보다 크면 당뇨 가능성이 커짐)
     step_val <- if (!is.null(unit_scales) && (v %in% names(unit_scales))) unit_scales[[v]] else 1
     
     if (!is.null(control_vars) && !(v %in% control_vars)) {
@@ -107,7 +107,7 @@ analyze_numeric_practical <- function(df, num_vars, dataset_name, control_vars =
       효과크기_해석     = ifelse(eff_r >= 0.5, "큼",
                            ifelse(eff_r >= 0.3, "중간",
                                   ifelse(eff_r >= 0.1, "작음", "미미함"))),
-      연령성별_보정OR   = adj_or_str,
+      연령성별_감안_당뇨가능성_배수   = adj_or_str,
       보정_p            = adj_p,
       stringsAsFactors  = FALSE
     )
@@ -126,7 +126,7 @@ analyze_numeric_practical <- function(df, num_vars, dataset_name, control_vars =
     paste0(out_df$변수, "는 다중검정 보정 후 당뇨 집단 간 통계적 차이 없음 (BH p = ", round(out_df$wilcox_p_BH, 3), ", ", out_df$데이터셋, ", n=", format(out_df$전체_n, big.mark=","), ")"),
     paste0("당뇨 집단의 ", out_df$변수, " 중앙값이 ", ifelse(out_df$중앙값_차이 >= 0, "높음", "낮음"),
            " (", out_df$당뇨없음_중앙값, "→", out_df$당뇨있음_중앙값, ", r=", out_df$효과크기_r,
-           ifelse(out_df$연령성별_보정OR != "-", paste0(", 보정 OR ", out_df$연령성별_보정OR), ""),
+           ifelse(out_df$연령성별_감안_당뇨가능성_배수 != "-", paste0(", 연령·성별을 감안해도 ", out_df$변수, " ", ifelse(grepl("단위당", out_df$연령성별_감안_당뇨가능성_배수), sub(".*\\[(.*)단위당\\].*", "\\1", out_df$연령성별_감안_당뇨가능성_배수), "1"), " 증가 시 당뇨 가능성 약 ", sub(" .*", "", out_df$연령성별_감안_당뇨가능성_배수), "배"), ""),
            ", ", out_df$데이터셋, ", n=", format(out_df$전체_n, big.mark=","), ")")
   )
   
@@ -196,9 +196,9 @@ analyze_binary_practical <- function(df, bin_vars, dataset_name, control_vars = 
       비율차이_pp          = round(rate1 - rate0, 2),
       적용_검정            = test_method,
       단변량_p             = test_res$p.value,
-      단변량_OR            = crude_or_str,
-      보정OR_숫자          = adj_or_val,
-      연령성별_보정OR      = adj_or_str,
+      단순비교_당뇨가능성_배수            = crude_or_str,
+      감안_배수_숫자          = adj_or_val,
+      연령성별_감안_당뇨가능성_배수      = adj_or_str,
       보정_p               = adj_p,
       stringsAsFactors     = FALSE
     )
@@ -219,14 +219,16 @@ analyze_binary_practical <- function(df, bin_vars, dataset_name, control_vars = 
       ifelse(
         !is.na(out_df$보정_p) & out_df$보정_p >= 0.05,
         paste0(out_df$변수, "는 단변량에서는 유의했으나 연령·성별 보정 후 유의성 소실 (보정 p = ", round(out_df$보정_p, 3), ", ", out_df$데이터셋, ")"),
-        paste0(out_df$변수, " 해당 시 연령·성별 보정 후에도 당뇨 오즈 ",
-               ifelse(!is.na(out_df$보정OR_숫자), paste0(out_df$보정OR_숫자, "배"), out_df$단변량_OR),
+        paste0(out_df$변수,
+               ifelse(!is.na(out_df$감안_배수_숫자),
+                      paste0(" 해당 시 연령·성별을 감안해도 당뇨 가능성이 약 ", out_df$감안_배수_숫자, "배"),
+                      paste0(" 해당 시 당뇨 가능성이 약 ", sub(" .*", "", out_df$단순비교_당뇨가능성_배수), "배(단순 비교)")),
                " (", out_df$데이터셋, ", n=", format(out_df$전체_n, big.mark=","), ")")
       )
     )
   )
   
-  out_df$보정OR_숫자 <- NULL
+  out_df$감안_배수_숫자 <- NULL
   return(out_df)
 }
 
@@ -250,10 +252,10 @@ write.csv(brfss_num_res, "results/tables/brfss_practical_numeric.csv", row.names
 write.csv(brfss_bin_res, "results/tables/brfss_practical_binary.csv", row.names = FALSE)
 
 cat("\n==================== [1-1. BRFSS 연속형 검정 결과] ====================\n")
-print(brfss_num_res[, c("변수", "중앙값_차이", "wilcox_p_표기", "효과크기_r", "연령성별_보정OR", "한문장_결론")])
+print(brfss_num_res[, c("변수", "중앙값_차이", "wilcox_p_표기", "효과크기_r", "연령성별_감안_당뇨가능성_배수", "한문장_결론")])
 
 cat("\n==================== [1-2. BRFSS 범주형 검정 결과] ====================\n")
-print(brfss_bin_res[, c("변수", "비율차이_pp", "단변량_p_표기", "연령성별_보정OR", "한문장_결론")])
+print(brfss_bin_res[, c("변수", "비율차이_pp", "단변량_p_표기", "연령성별_감안_당뇨가능성_배수", "한문장_결론")])
 
 
 # 2. Mendeley
@@ -276,10 +278,10 @@ write.csv(mendeley_num_res, "results/tables/mendeley_practical_numeric.csv", row
 write.csv(mendeley_bin_res, "results/tables/mendeley_practical_binary.csv", row.names = FALSE)
 
 cat("\n==================== [2-1. Mendeley 연속형 검정 결과] ====================\n")
-print(mendeley_num_res[, c("변수", "중앙값_차이", "wilcox_p_표기", "효과크기_r", "연령성별_보정OR", "한문장_결론")])
+print(mendeley_num_res[, c("변수", "중앙값_차이", "wilcox_p_표기", "효과크기_r", "연령성별_감안_당뇨가능성_배수", "한문장_결론")])
 
 cat("\n==================== [2-2. Mendeley 범주형 검정 결과] ====================\n")
-print(mendeley_bin_res[, c("변수", "비율차이_pp", "적용_검정", "단변량_p_표기", "연령성별_보정OR", "한문장_결론")])
+print(mendeley_bin_res[, c("변수", "비율차이_pp", "적용_검정", "단변량_p_표기", "연령성별_감안_당뇨가능성_배수", "한문장_결론")])
 
 
 # 3. Pima
@@ -293,7 +295,7 @@ pima_num_res <- analyze_numeric_practical(pima, num_vars_pima, "Pima",
 write.csv(pima_num_res, "results/tables/pima_practical_numeric.csv", row.names = FALSE)
 
 cat("\n==================== [3. Pima 연속형 검정 결과] ====================\n")
-print(pima_num_res[, c("변수", "중앙값_차이", "wilcox_p_표기", "효과크기_r", "연령성별_보정OR", "한문장_결론")])
+print(pima_num_res[, c("변수", "중앙값_차이", "wilcox_p_표기", "효과크기_r", "연령성별_감안_당뇨가능성_배수", "한문장_결론")])
 
 
 # ==============================================================================
@@ -336,7 +338,7 @@ mendeley_glu_df <- mendeley_clean %>%
 m_glu_row <- mendeley_num_res[mendeley_num_res$변수 == "glucose", ]
 fig2_conclusion <- paste0("결론: 혈당이 가장 강한 단일 지표 — 중앙값 ",
                           m_glu_row$당뇨없음_중앙값, "→", m_glu_row$당뇨있음_중앙값,
-                          " (r = ", m_glu_row$효과크기_r, ", 보정 OR ", m_glu_row$연령성별_보정OR, ", n=", m_glu_row$전체_n, ")")
+                          " (r = ", m_glu_row$효과크기_r, ", 연령·성별을 감안해도 ", m_glu_row$변수, " ", ifelse(grepl("단위당", m_glu_row$연령성별_감안_당뇨가능성_배수), sub(".*\\[(.*)단위당\\].*", "\\1", m_glu_row$연령성별_감안_당뇨가능성_배수), "1"), " 증가 시 당뇨 가능성 약 ", sub(" .*", "", m_glu_row$연령성별_감안_당뇨가능성_배수), "배", ", n=", m_glu_row$전체_n, ")")
 
 p2_mendeley_glu <- ggplot(mendeley_glu_df, aes(x = 당뇨여부, y = glucose, fill = 당뇨여부)) +
   geom_boxplot(width = 0.45, alpha = 0.8, outlier.alpha = 0.4) +
@@ -504,7 +506,7 @@ ggsave("results/plots/add2_brfss_age_trend.png", p_trend, width = 8.5, height = 
 
 
 # ==============================================================================
-# [추가 4] 상호작용 검정: BMI × 연령 (우도비 검정 & 연령대별 BMI 5단위당 OR 시각화)
+# [추가 4] 상호작용 검정: BMI × 연령 (우도비 검정 & 연령대별 BMI 5 증가 시 당뇨 가능성 배수 시각화)
 # ==============================================================================
 cat("\n==================== [추가 4. BMI × 연령 상호작용 우도비 검정 (LRT)] ====================\n")
 brfss_inter <- na.omit(brfss[, c("diabetes", "bmi", "age_group", "sex")])
@@ -532,32 +534,32 @@ inter_or_df <- bind_rows(lapply(age_cats, function(grp) {
   data.frame(
     연령대          = factor(grp, levels = age_cats),
     표본수          = nrow(sub_g),
-    BMI_5단위당_OR  = or_v,
+    BMI5증가당_당뇨가능성_배수  = or_v,
     신뢰구간_하한   = lo_v,
     신뢰구간_상한   = hi_v,
-    OR_표기         = paste0(or_v, " (", lo_v, "~", hi_v, ")"),
-    한문장_결론     = paste0(grp, "에서는 BMI 5 증가 시 성별 보정 당뇨 오즈가 ", or_v, "배 증가함"),
+    배수_표기         = paste0(or_v, " (", lo_v, "~", hi_v, ")"),
+    한문장_결론     = paste0(grp, "에서는 BMI가 5 오르면 성별을 감안해도 당뇨 가능성이 약 ", or_v, "배가 됨"),
     stringsAsFactors = FALSE
   )
 }))
 print(inter_or_df)
-write.csv(inter_or_df, "results/tables/brfss_bmi_age_interaction_or.csv", row.names = FALSE)
+write.csv(inter_or_df, "results/tables/brfss_bmi_age_interaction.csv", row.names = FALSE)
 
-fig7_conclusion <- paste0("결론: 나이가 많을수록 BMI 5 증가당 당뇨 오즈비가 더 커짐 (",
-                          paste0(inter_or_df$연령대, " ", inter_or_df$BMI_5단위당_OR, "배", collapse = " / "),
+fig7_conclusion <- paste0("결론: 나이가 많을수록 BMI가 5 오를 때 당뇨 가능성이 더 크게 늘어남 (",
+                          paste0(inter_or_df$연령대, " ", inter_or_df$BMI5증가당_당뇨가능성_배수, "배", collapse = " / "),
                           ", 상호작용 p < 0.001)")
 
-p_inter <- ggplot(inter_or_df, aes(x = 연령대, y = BMI_5단위당_OR)) +
+p_inter <- ggplot(inter_or_df, aes(x = 연령대, y = BMI5증가당_당뇨가능성_배수)) +
   geom_point(size = 4, color = "#E15759") +
   geom_errorbar(aes(ymin = 신뢰구간_하한, ymax = 신뢰구간_상한), width = 0.15, linewidth = 1, color = "#E15759") +
-  geom_text(aes(label = OR_표기), vjust = -1.2, fontface = "bold", size = 4) +
+  geom_text(aes(label = 배수_표기), vjust = -1.2, fontface = "bold", size = 4) +
   geom_hline(yintercept = 1, linetype = "dashed", color = "gray50") +
   ylim(1.0, max(inter_or_df$신뢰구간_상한) * 1.12) +
-  labs(title    = "[BRFSS] 연령대별 BMI 5 증가당 당뇨 보정 오즈비(OR) 비교 (상호작용 검정)",
+  labs(title    = "[BRFSS] 연령대별 BMI 5 증가 시 당뇨 가능성 배수 비교 (성별 감안, 상호작용 검정)",
        subtitle = fig7_conclusion,
        caption  = paste0("우도비 검정 이탈도 감소 = ", round(lrt_res$Deviance[2], 1),
                          " (n=", format(nrow(brfss_inter), big.mark=","), ") | ", common_caption),
-       x = "연령대 구분", y = "BMI 5 증가당 성별 보정 오즈비 (95% CI)") +
+       x = "연령대 구분", y = "BMI 5 증가 시 당뇨 가능성 배수 (성별 감안, 95% CI)") +
   theme_minimal(base_size = 12) +
   theme(plot.subtitle = element_text(face = "bold", color = "#1B365D", size = 10))
 
@@ -574,9 +576,9 @@ common_summary <- bind_rows(brfss_num_res, mendeley_num_res, pima_num_res) %>%
                    "systolic_bp", "diastolic_bp", "glucose", "glucose_ogtt")) %>%
   dplyr::select(데이터셋, 변수, 전체_n, n_당뇨없음, n_당뇨있음,
                 당뇨없음_중앙값, 당뇨있음_중앙값, 중앙값_차이,
-                효과크기_r, 효과크기_해석, wilcox_p_표기, 연령성별_보정OR, 한문장_결론)
+                효과크기_r, 효과크기_해석, wilcox_p_표기, 연령성별_감안_당뇨가능성_배수, 한문장_결론)
 
-print(common_summary[, c("데이터셋", "변수", "중앙값_차이", "효과크기_r", "연령성별_보정OR", "한문장_결론")])
+print(common_summary[, c("데이터셋", "변수", "중앙값_차이", "효과크기_r", "연령성별_감안_당뇨가능성_배수", "한문장_결론")])
 write.csv(common_summary, "results/tables/common_summary_3datasets.csv", row.names = FALSE)
 
 #상관분석은 따로 진행하고 있어서 그건 뺐습니다

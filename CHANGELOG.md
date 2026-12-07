@@ -41,7 +41,7 @@
 - `R/preprocessing.R` 작성(기본 R만 사용). 이전 Python 규칙을 그대로 옮겨 출처별 정제 CSV·감사 기록(`data/processed/audit/`)과 통합 CSV 2종을 만듦. 이전 Python 결과와 통합 CSV 2종·정제 CSV 3종·Mendeley 검토 플래그의 모든 값이 같음을 확인.
 - `scripts/preprocess.py`, `scripts/prepare_data.py` 삭제. 바로 앞 항목의 Python 가상환경 안내와 `.gitignore`의 `__pycache__/`, `.venv/`도 제거.
 - 분할 보류에 맞춰 `split` 제거: 분석본 CSV, `diabetes_analysis_ready` 테이블(split 열·인덱스 → `(source, diabetes)` 인덱스), 적재 확인 SQL, `mysql_workflow.R` load 검사.
-- `mysql_workflow.R analyze`: train/test 혼동행렬 대신 출처별 로지스틱 회귀로 연령대를 보정한 BMI 오즈비와 95% 신뢰구간 출력.
+- `mysql_workflow.R analyze`: train/test 혼동행렬 대신 출처별 로지스틱 회귀로 연령대를 감안한 BMI 1 증가당 당뇨 가능성 배수와 95% 신뢰구간 출력.
 - 회의록: 전처리 언어 R로 결정 기록, 분할 방식은 미결정 유지.
 - 검증: R 전처리 실행(259,736 / 255,088행), MariaDB 10.11에서 바뀐 DDL·적재·확인 SQL, SQLite 연결로 R load·analyze 실행. RMariaDB → 공용 MySQL 직접 실행은 미검증.
 
@@ -98,7 +98,7 @@
 ## 2026-12-06 — v2: 리뷰 코멘트 반영
 
 - `R/analysis_descriptive.R`: 요약 함수화, Wilson CI, 하드코딩 숫자 자동 계산, 색 통일, 그림 파일 저장, DiaBD 검정 추가, 리뷰 제안 1~8 구현.
-- `R/analysis_hypothesis.R`: 단독 실행, 동점 보정 효과크기 r·순위이연 상관, 오즈비 단위 환산, p값 BH 통일, 그림 n·CI 표시, ANOVA·추세·상관·상호작용·공통표 추가.
+- `R/analysis_hypothesis.R`: 단독 실행, 동점 보정 효과크기 r·순위이연 상관, 당뇨 가능성 배수 단위 환산, p값 BH 통일, 그림 n·CI 표시, ANOVA·추세·상관·상호작용·공통표 추가.
 - `R/modeling.R`: 팀 정리본(실행 오류·중복 정리) 기반으로 RF, prior 보정 트리, GBM·앙상블, 재현율 80% 비교표, 보정 곡선, Test 최종 평가 추가. 패키지 자동 설치 제거, PRROC 대신 `R/metrics.R`의 `pr_auc()`.
 - 공통 함수 `R/stats_utils.R`, `R/metrics.R`와 단위 테스트(`test-stats_utils.R`, `test-metrics.R`). 전체 테스트 30개.
 - `install_packages.R`에 caret, pROC, gbm, dplyr, tidyr 추가.
@@ -112,3 +112,10 @@
 - `config/db_connect.R`: `read_ready()`의 `from`을 생략하면 `READY_FROM` 환경변수(기본 db)를 따름.
 - `install_packages.R`에 corrplot, pheatmap, car, PerformanceAnalytics 추가.
 - 확인: R 4.3.3에서 `RUN_ANALYSIS=1 READY_FROM=csv Rscript main.R` 전체 실행 성공(약 1분, 표 25개·그림 15개). 공용 DB 경로는 미검증.
+
+## 2026-12-07 — '오즈비' 표현을 풀어 쓴 해석으로 변경
+
+- 사용자 결정: 오즈비·OR이라는 용어를 쓰지 않고 "연령·성별을 감안해도 당뇨 가능성이 약 N배"처럼 풀어 쓴다.
+- `R/analysis_hypothesis.R`: 결과표 열 이름(`연령성별_감안_당뇨가능성_배수`, `단순비교_당뇨가능성_배수`, `BMI5증가당_당뇨가능성_배수`, `배수_표기`), 자동 결론 문장, 상호작용 그림 제목·축, 주석. 표 파일 `brfss_bmi_age_interaction_or.csv` → `brfss_bmi_age_interaction.csv`. 연령·성별 보정이 없는 변수(성별 등)는 "단순 비교"로 구분해 표기.
+- `R/modeling.R` 계수표 열 `Odds_Ratio` → `당뇨가능성_배수`, `R/analysis_correlation.R` 주석 1곳, legacy 출력 문구, README·CHANGELOG 문구.
+- 확인: `RUN_ANALYSIS=1 READY_FROM=csv Rscript main.R` 실행 성공(표 25개·그림 15개), 테스트 30개 통과.

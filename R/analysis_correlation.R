@@ -377,7 +377,7 @@ ggsave("results/plots/mendeley_vif_before_after.png", p_vif_comp, width = 9, hei
 #   비교: BRFSS 당뇨와의 상관 상위 = gen_hlth 0.29, high_bp 0.27, bmi 0.23, diff_walk 0.22, high_chol 0.21
 #         모델링 담당 랜덤포레스트 중요도 상위 = gen_hlth, phys_hlth, heart_disease_or_attack, age_group, bmi, diff_walk
 #   → gen_hlth·bmi·diff_walk는 둘 다 상위, high_bp는 상관은 2위지만 RF 중요도에서는 낮음 → "다른 변수와 정보가 겹친다"는 해석 가능
-#     (가설검정 담당의 다변량 로지스틱에서도 high_bp OR이 4.10 → 2.20으로 줄어든 것과 같은 이야기)
+#     (가설검정 담당의 다변량 로지스틱에서도 high_bp가 있을 때 당뇨 가능성이 약 4.10배 → 2.20배로 줄어든 것과 같은 이야기)
 #
 # [추가 6] 결과 해석 문장 정리
 #     - "BRFSS 변수끼리는 다중공선성이 없음(VIF 최대 1.74) → 모든 변수를 한 모델에 넣어도 됨"
