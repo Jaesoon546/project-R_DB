@@ -141,14 +141,14 @@ analyze_data <- function(con) {
     t.test(bmi ~ diabetes, data = part)
   }))
   # Train/test split is decided by the team later; this example fits on all rows
-  # per source and reports the BMI odds ratio adjusted for age group.
+  # per source and reports how many times diabetes likelihood changes per 1 BMI, adjusted for age group.
   for (src in unique(rows$source)) {
     part <- rows[rows$source == src, ]
     part$age_group <- droplevels(part$age_group)
     fit <- glm(diabetes ~ age_group + bmi, data = part, family = binomial())
     est <- coef(summary(fit))["bmi", ]
     ci <- exp(est[["Estimate"]] + c(-1, 1) * 1.96 * est[["Std. Error"]])
-    cat(sprintf("\n%s: BMI odds ratio per 1 kg/m^2 = %.3f (95%% CI %.3f-%.3f), n = %d\n",
+    cat(sprintf("\n%s: diabetes likelihood multiplier per 1 kg/m^2 BMI = %.3f (95%% CI %.3f-%.3f), n = %d\n",
                 src, exp(est[["Estimate"]]), ci[1], ci[2], nrow(part)))
   }
 }
