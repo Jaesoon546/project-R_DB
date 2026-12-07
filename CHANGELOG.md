@@ -126,3 +126,9 @@
 - `install_packages.R`: requirements.txt를 읽어 없는 패키지만 설치하고, RStudio에서 `source()`하면 모두 불러온다(Rscript 실행 시 설치 확인만). dplyr·ggplot2·tidyr를 마지막에 불러와 이름이 겹치는 함수(car::recode 등)보다 우선.
 - `main.R`: `RUN_ANALYSIS=1`일 때 분석 전에 requirements.txt 패키지를 확인·불러옴.
 - `tests/testthat/test-requirements.R`: 목록 읽기 검사, R 코드의 `library()`·`::` 패키지가 모두 requirements.txt에 있는지 검사. 전체 테스트 32개.
+
+## 2026-12-07 — 통계 v3 상관분석 최종본, 통계 파일 주석 보완
+
+- `R/analysis_correlation.R`: 통계 담당 최종본으로 교체([보완 1~3] 반영본). Pima 상관 pairwise·VIF 724명, 공통 변수 상관 비교, 가족력 통합, BRFSS GVIF, 교차 확인표·결론 문장 추가. 업로드 파일의 남은 가설검정 머리말과 끝의 ``` 한 줄(실행 오류)을 정리하고, 교차 확인표의 OR 표현을 당뇨 가능성 배수로 바꿈.
+- 통계 파일 3개에 파일 머리말(실행 방법·입출력·흐름)과 검정 선택 이유·지표 해석 주석 추가. 코드 동작은 그대로.
+- 확인: `RUN_ANALYSIS=1 READY_FROM=csv Rscript main.R` 성공(표 29개·그림 17개), 테스트 32개 통과.
