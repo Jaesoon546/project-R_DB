@@ -17,8 +17,8 @@
 
 1. [서버 접속](docs/server_workspace.md#팀원-빠른-시작)에서 터널을 열고 RStudio에 로그인한다.
 2. [개인 DB 설정](docs/server_workspace.md#2-개인-db-설정)으로 `~/.Renviron`을 채운다.
-3. RStudio 콘솔에서 `source("install_packages.R")`를 실행한다. `requirements.txt`에 적힌 패키지 16개 중 없는 것만 설치하고 모두 불러온다. 패키지를 추가할 때는 `requirements.txt`에 한 줄 넣는다.
-4. 통계 담당은 `R/analysis_descriptive.R`(v1 EDA), `R/analysis_hypothesis.R`(v2 가설검정), `R/analysis_correlation.R`(v3 상관분석·다중공선성), 모델 담당은 `R/modeling.R`에서 작업한다.
+3. RStudio 콘솔에서 `source("install_packages.R")`를 실행한다. `requirements.txt`에 적힌 패키지 14개 중 없는 것만 설치하고 모두 불러온다. 패키지를 추가할 때는 `requirements.txt`에 한 줄 넣는다.
+4. 통계 담당은 `R/analysis_descriptive.R`(v1 EDA), `R/analysis_hypothesis.R`(v2 가설검정), `R/analysis_correlation.R`(v3 상관분석·다중공선성), 모델 담당은 `R/modeling_logistic.R`·`modeling_tree.R`·`modeling_rf.R`·`modeling_ensemble.R`(공통 준비는 `R/modeling_common.R`)에서 작업한다.
 
 ```r
 setwd("~/work/project-R_DB")
@@ -36,13 +36,14 @@ Rscript scripts/load_ready_mysql.R --check  # 적재 상태 검증
 Rscript tests/run_tests.R                   # 단위 테스트 + 분석본 검증 (main.R 실행 후)
 ```
 
-**분석·모델링 실행** — 기본은 공용 DB에서 읽고, `READY_FROM=csv`를 붙이면 `main.R`로 만든 개인 CSV를 쓴다. 통계분석 결과 표는 `results/tables/`, 그림은 `results/plots/`(모델링 그림은 `results/figures/`)에 저장된다(Git 제외).
+**분석·모델링 실행** — 기본은 공용 DB에서 읽고, `READY_FROM=csv`를 붙이면 `main.R`로 만든 개인 CSV를 쓴다. 결과 표는 `results/tables/`, 그림은 `results/plots/`, 모델링 최종 예측은 `results/models/`에 저장된다(Git 제외).
 
 ```bash
 RUN_ANALYSIS=1 READY_FROM=csv Rscript main.R   # 전처리 → 통계 v1 EDA → v2 가설검정 → v3 상관분석 (약 1분)
 Rscript R/analysis_descriptive.R   # v1 EDA만
 Rscript R/analysis_correlation.R   # v3 상관분석만
-Rscript R/modeling.R               # 모델링·Test 최종 평가 (약 4분)
+RUN_MODELING=1 READY_FROM=csv Rscript main.R   # 전처리 → 모델링 LR → DT → RF → 앙상블·Test 최종 평가
+READY_FROM=csv Rscript R/modeling_tree.R       # 모델 파일 하나만 (앙상블은 앞의 세 파일 결과가 필요)
 ```
 
 `R/analysis_hypothesis.R`은 패키지를 직접 불러오지 않아 v1 다음에 실행한다(`main.R`은 이 순서로 실행).
@@ -68,7 +69,11 @@ project-R_DB/
 │   ├── analysis_correlation.R  통계 v3: 상관분석·다중공선성 VIF·GVIF (통계 담당)
 │   ├── stats_utils.R           Wilson CI·비율표·SMD·RR·윌콕슨 효과크기 (v2)
 │   ├── metrics.R               ROC-AUC·PR-AUC·혼동행렬 지표 (v2)
-│   └── modeling.R            모델링: LR·결정트리·RF·GBM·앙상블, Test 최종 평가 (모델 담당)
+│   ├── modeling_common.R       모델링 공통: 데이터·Fit/Validation 그룹 분할·평가·임계값 탐색·그림 함수
+│   ├── modeling_logistic.R     모델링 1: 로지스틱 회귀 LR-01~05 (모델 담당)
+│   ├── modeling_tree.R         모델링 2: 의사결정트리 DT-01~08
+│   ├── modeling_rf.R           모델링 3: 랜덤포레스트 RF-01~06 (학습 결과 캐시)
+│   └── modeling_ensemble.R     모델링 4: 앙상블 ENS-01~03, Test 최종 평가
 ├── scripts/load_ready_mysql.R  분석본 4개 MySQL 적재·검증
 ├── scripts/session_info.R    실행 환경 기록 → docs/session_info.txt
 ├── tests/                    testthat 단위 테스트 (run_tests.R로 실행)
@@ -113,6 +118,28 @@ project-R_DB/
 | 통계 v1 — EDA | `R/analysis_descriptive.R` | 세 데이터셋 당뇨 여부별 요약(평균·중앙값·사분위·0 비율), 연령대별 유병률, 이진 위험요인 비교와 시각화 | `tables/*_summary_by_diabetes.csv`, `*_age_diabetes_rate.csv`, `brfss_binary_diff.csv`, `mendeley_binary_rate_ci.csv`, `plots/eda_*.png`(11개) |
 | 통계 v2 — 가설검정 | `R/analysis_hypothesis.R` | 단독 실행 가능. 연속형(정규성·등분산에 따라 t/Welch/Wilcoxon, 효과크기 r)·이진형(카이제곱/피셔, 당뇨 가능성 배수) 검정 함수, 연령·성별을 감안한 당뇨 가능성 배수, BH 보정, 표·그림에 한 문장 결론 자동 삽입, ANOVA·Tukey, 연령 추세 검정, BMI×연령 상호작용, 세 데이터 공통표 | `tables/*_practical_*.csv`, `common_summary_3datasets.csv`, `plots/1_*~3_*.png`, `add1·2·4_*.png` |
 | 통계 v3 — 상관분석 | `R/analysis_correlation.R` | Pearson·Spearman 상관행렬과 당뇨와의 상관 순위(Pima는 결측 때문에 쌍별 가용 인원 사용), VIF 다중공선성(Pima는 인슐린·피부두께 제외 724명), 설명변수 고상관 쌍(\|ρ\| ≥ 0.5), DiaBD 키·체중 제거 전후 VIF, 세 데이터 공통 변수 상관 비교, DiaBD 가족력 통합, BRFSS 범주형 투입 시 GVIF, 상관·모델 중요도·가설검정 교차 확인과 결론 문장 | `tables/*_cor_target.csv`, `*_vif.csv`, `all_datasets_high_cor_pairs.csv`, `mendeley_vif_before_after.csv`, `cor_target_3datasets_common.csv`, `brfss_gvif_factor_model.csv`, `brfss_cor_vs_model_crosscheck.csv`, `cor_final_summary_sentences.csv`, `plots/*_corrplot.png`, `*_pheatmap.png`, `cor_high_pairs_summary.png`, `cor_target_3datasets.png`, `brfss_gvif_factor.png` |
+
+### 모델링 파트 (모델 담당)
+
+모델 담당 최종본(LR·DT·RF·앙상블 4개 파일)을 정리했다. 네 파일에 똑같이 있던 패키지·데이터 불러오기·factor 변환·Fit/Validation 그룹 분할·평가 함수·임계값 탐색·비교 그림은 `R/modeling_common.R` 하나로 모으고, 각 모델 파일은 실험 흐름만 남겼다 (약 3,800줄 → 790줄). 실험 번호와 팀이 고른 하이퍼파라미터는 그대로 두었다.
+
+| 파일 | 실험 | 최종 선택 (Validation 기준) |
+|---|---|---|
+| `R/modeling_logistic.R` | LR-01 기본 → LR-02 F1 최대 임계값 → LR-03 PR 균형 → LR-04-A 고정 임계값 → LR-04-B/C 다항항 → LR-05 BMI 스플라인 | LR + BMI², 임계값 0.27 (F1 최대 0.22와 PR 균형 0.32의 중간, 코드로 계산) |
+| `R/modeling_tree.R` | DT-01 기본 → DT-02/03 cp → DT-04 maxdepth → DT-05 minsplit → DT-06 minbucket → DT-07 임계값 → DT-08 사전확률 50:50 | cp 0.0001, depth 10, minsplit 200, minbucket 50, 임계값 0.23 |
+| `R/modeling_rf.R` | RF-01 기본 → RF-02 ntree → RF-03 mtry → RF-04 nodesize → RF-05 maxnodes → RF-06 임계값 | ntree 200, mtry 4, nodesize 20, 임계값 0.16 |
+| `R/modeling_ensemble.R` | ENS-01 세 모델 확률 평균 → ENS-02 조합 비교 → ENS-03 임계값 → Test 최종 평가 | LR + DT + RF 평균, 임계값 0.20 |
+
+Test(74,715명)에는 Validation에서 고른 임계값을 한 번만 적용했다.
+
+| 모델 (임계값) | Test ROC-AUC | PR-AUC | 재현율 | 정밀도 | F1 |
+|---|---:|---:|---:|---:|---:|
+| LR + BMI² (0.27) | 0.832 | 0.442 | 54.1% | 42.6% | 0.476 |
+| Decision Tree (0.23) | 0.798 | 0.398 | 48.0% | 41.8% | 0.447 |
+| Random Forest (0.16) | 0.813 | 0.429 | 57.0% | 40.0% | 0.470 |
+| 앙상블 LR + DT + RF (0.20) | 0.829 | 0.442 | 59.4% | 40.0% | 0.478 |
+
+랜덤포레스트 학습(약 5분)은 예측 확률을 `results/models/cache/`에 저장해 두 번째 실행부터 재사용한다. 다시 학습하려면 `MODEL_CACHE=0`을 붙인다.
 
 ### v2 주요 결과 (READY_FROM=csv로 전체 실행해 확인)
 

@@ -1,7 +1,7 @@
 # 실행 환경(R·패키지 버전)을 docs/session_info.txt에 기록한다.
 # 결과를 낸 환경이 바뀌면 저장소 루트에서 다시 실행한다:  Rscript scripts/session_info.R
-pkgs <- c("DBI", "RMariaDB", "dplyr", "tidyr", "ggplot2", "caret", "pROC",
-          "rpart", "rpart.plot", "randomForest", "gbm", "testthat")
+pkgs <- c("DBI", "RMariaDB", "dplyr", "tidyr", "ggplot2", "caret",
+          "rpart", "rpart.plot", "randomForest", "testthat")
 version_of <- function(p) if (requireNamespace(p, quietly = TRUE)) as.character(packageVersion(p)) else "미설치"
 lines <- c(
   paste("기록 일시:", format(Sys.time(), "%Y-%m-%d %H:%M %Z")),
