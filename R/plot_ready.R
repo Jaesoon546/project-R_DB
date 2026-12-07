@@ -38,8 +38,9 @@ at <- barplot(fractions, col = c(blue, pale), border = NA, horiz = TRUE,
               main = "Train and test row counts", cex.names = 0.86)
 text(0.35, at, format(rev(train), big.mark = ","), col = "white", cex = 0.86)
 text(0.85, at, format(rev(sizes - train), big.mark = ","), col = "#17374C", cex = 0.86)
+# 범례 색 상자는 pch = 15(채운 사각형)로 그린다. fill·border 인자는 R 버전에 따라 이름이 겹쳐 오류가 날 수 있다
 legend("bottom", inset = c(0, -0.29), xpd = NA, horiz = TRUE, legend = c("Train", "Test"),
-       fill = c(blue,pale), border = NA, bty = "n", cex = 0.85)
+       pch = 15, col = c(blue, pale), pt.cex = 1.8, bty = "n", cex = 0.85)
 
 par(mar = c(4.4, 4.5, 3, 1.15))
 at <- barplot(100 * positive, beside = TRUE, col = c("#2C5570", blue, orange), border = NA,
@@ -49,7 +50,7 @@ axis(2, at = seq(0, 40, 10), labels = paste0(seq(0, 40, 10), "%"), las = 1, cex.
 abline(h = 0, col = "#A3B6C2")
 text(colMeans(at), 100 * apply(positive, 2, max) + 3, sprintf("%.2f%%", 100 * positive[1, ]), cex = 0.81)
 legend("bottom", inset = c(0, -0.3), xpd = NA, horiz = TRUE, legend = c("All", "Train", "Test"),
-       fill = c("#2C5570", blue, orange), border = NA, bty = "n", cex = 0.85)
+       pch = 15, col = c("#2C5570", blue, orange), pt.cex = 1.8, bty = "n", cex = 0.85)
 
 par(mar = c(4.05, 10, 3, 2.3))
 at <- barplot(rev(missing), horiz = TRUE, col = ifelse(rev(missing) >= 30, orange, blue),
