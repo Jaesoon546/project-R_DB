@@ -180,3 +180,8 @@
 
 - 화면에만 그려지던 Pima 산점도 행렬(`chart.Correlation`)을 `results/plots/pima_scatter_matrix.png`로도 저장. 나머지 그림은 모두 `results/plots/`에 저장되고 있음을 확인.
 - `main.R`: 실행 끝에 `results/plots`, `results/tables`, `results/models`의 파일 수와 전체 경로 출력. README에 `results/`가 실행 시 저장소 루트 아래에 생긴다는 설명 추가.
+
+## 2026-12-07 — 공용 서버 실행 환경 기록
+
+- `docs/session_info.txt`: 공용 서버에서 `Rscript scripts/session_info.R`로 기록한 환경(R 4.6.2, requirements.txt 패키지 14개 버전)으로 교체. 옛 gbm·pROC 줄 제거.
+- `docs/preprocessing_report.md`: 검증 환경 R 버전을 4.6.2(공용 서버)로 맞춤.
