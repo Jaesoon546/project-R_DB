@@ -18,7 +18,8 @@ fit_rf <- function(ntree = 200, mtry = 4, nodesize = 1, maxnodes = NULL, with_te
   set.seed(42)
   model <- randomForest::randomForest(diabetes ~ ., data = fitDF, ntree = ntree, mtry = mtry,
                                       nodesize = nodesize, maxnodes = maxnodes)
-  out <- list(valid_prob = predict(model, newdata = validDF, type = "prob")[, "1"])
+  out <- list(valid_prob  = predict(model, newdata = validDF, type = "prob")[, "1"],
+              leaf_counts = randomForest::treesize(model, terminal = TRUE))   # 나무별 리프 수
   if (with_test) out$test_prob <- predict(model, newdata = test, type = "prob")[, "1"]
   if (with_test && Sys.getenv("SAVE_RF_MODEL") == "1") {
     saveRDS(model, file.path(MODEL_DIR, "rf_final_model.rds"))
@@ -81,7 +82,7 @@ best_mtry <- 4   # 팀 선정
 rf_nodesize_probs <- list("1" = rf_mtry_probs[[as.character(best_mtry)]])
 rf_nodesize_probs[["10"]] <- cached("rf_04_nodesize10",
                                     fit_rf(best_ntree, best_mtry, nodesize = 10))$valid_prob
-rf_04_final <- cached("rf_04_nodesize20",   # 최종 모델 후보라 Test 확률도 함께 계산
+rf_04_final <- cached("rf_04_nodesize20_v2",   # 최종 모델 후보라 Test 확률도 함께 계산
                       fit_rf(best_ntree, best_mtry, nodesize = 20, with_test = TRUE))
 rf_nodesize_probs[["20"]] <- rf_04_final$valid_prob
 rf_nodesize_compare <- bind_rows(lapply(c(1, 10, 20), function(s)
@@ -95,9 +96,16 @@ best_nodesize <- 20   # 팀 선정
 
 # ==================================================
 # RF-05. maxnodes (나무 하나의 최대 리프 수) 제한
-# nodesize 20 나무는 리프가 약 5천 개다. 그보다 작은 값으로 제한해 효과를 본다.
+# 팀 정의: RF-04 최종 모델(nodesize 20)의 나무별 리프 수 중앙값의 25%, 50%로 제한해 효과를 본다.
 # ==================================================
-maxnodes_candidates <- c(500, 1000, 2000)
+# rf_leaf_counts는 업로드본에 정의가 없어 nodesize 20 모델의 treesize(terminal = TRUE)로 계산했다.
+rf_leaf_counts <- rf_04_final$leaf_counts
+maxnodes_candidates <- sort(unique(pmax(
+  2,
+  round(median(rf_leaf_counts) * c(0.25, 0.50))
+)))
+print(summary(rf_leaf_counts))
+print(maxnodes_candidates)
 rf_maxnodes_compare <- bind_rows(c(
   list(eval_rf(rf_04_final$valid_prob, "RF-05", "Maxnodes Default",
                Ntree = best_ntree, Mtry = best_mtry, Nodesize = best_nodesize, Maxnodes = NA)),
