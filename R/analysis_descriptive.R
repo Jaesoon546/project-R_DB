@@ -1,9 +1,20 @@
 # ==============================================================================
+# 통계 v1 — EDA(탐색적 자료 분석): 기술통계·시각화 (통계 담당)
+#   실행: 저장소 루트에서 Rscript R/analysis_descriptive.R   (개인 CSV: READY_FROM=csv Rscript ...)
+#         또는 RUN_ANALYSIS=1 Rscript main.R 로 v1 → v2 → v3 한 번에 실행
+#   입력: 공용 DB(또는 data/processed/ready/)의 분석본 brfss_ready · mendeley_ready · pima_ready
+#   출력: results/tables/*_summary_by_diabetes.csv, *_age_diabetes_rate.csv,
+#         brfss_binary_diff.csv, mendeley_binary_rate_ci.csv (그림은 화면 출력만, 파일 저장 없음)
+#   흐름: 데이터셋마다 ① 구조·타깃 분포 → ② 당뇨 여부별 요약표 → ③ BMI 분포
+#         → ④ 연령대별 당뇨 비율 → ⑤ 이진 위험요인별 당뇨 비율 → ⑥ 혈당 분포(DiaBD·Pima)
+#   해석 주의: 단면 관찰 자료라 모든 차이는 인과가 아닌 '연관성'이다.
+# ------------------------------------------------------------------------------
 # [0단계] 데이터 불러오기, 패키지 로드 및 결과 저장 폴더 생성
 # ==============================================================================
 source("config/db_connect.R")
 
 # 전처리데이터 불러오기
+# read_ready()는 from을 생략하면 READY_FROM 환경변수(기본 db)를 따른다 (config/db_connect.R)
 brfss <- read_ready("brfss_ready")  
 mendeley<- read_ready("mendeley_ready")
 pima <- read_ready("pima_ready")
@@ -12,6 +23,7 @@ library(dplyr)
 library(ggplot2)
 library(tidyr)
 
+# 결과 폴더가 없으면 만든다 (results/는 Git에 올리지 않음)
 dir.create("results/tables", recursive = TRUE, showWarnings = FALSE)
 
 
@@ -23,8 +35,11 @@ dim(brfss)
 str(brfss)
 table(brfss$diabetes, useNA = "ifany")
 prop.table(table(brfss$diabetes)) * 100
+# → 당뇨 비율 약 14.2%: 양성이 적은 불균형 자료라 정확도보다 재현율·PR-AUC로 모델을 평가하는 근거가 된다
 
 # 2) 연속형/일수/순서형 변수 요약 (당뇨 없음(0) vs 있음(1) 집단별 비교)
+# gen_hlth·age_group·education·income은 연속값이 아니라 '순서 번호'라 평균보다 중앙값·Q1·Q3로 해석한다
+# ment_hlth·phys_hlth는 '최근 30일 중 건강이 나빴던 날 수'로 0일이 대부분 → 영일_비율_pct로 치우침을 함께 본다
 num_vars_brfss <- c("bmi", "gen_hlth", "ment_hlth", "phys_hlth", "age_group", "education", "income")
 
 brfss_desc <- brfss %>%
@@ -50,6 +65,7 @@ print(brfss_desc, n = 20)
 write.csv(brfss_desc, "results/tables/brfss_summary_by_diabetes.csv", row.names = FALSE)
 
 # 3) 시각화 A: 당뇨 여부별 BMI 분포 비교
+# 그림 부제목에 넣을 집단별 n·중앙값·IQR을 먼저 계산한다 (숫자를 직접 적지 않고 코드로 계산)
 brfss_bmi_stat <- brfss %>%
   filter(!is.na(bmi)) %>%
   group_by(diabetes) %>%
@@ -60,8 +76,10 @@ brfss %>%
   mutate(당뇨여부 = factor(diabetes, levels = c(0, 1),
                        labels = c("당뇨 없음(0)", "당뇨 있음(1)"))) %>%
   ggplot(aes(x = 당뇨여부, y = bmi, fill = 당뇨여부)) +
+  # 바이올린(분포 모양) 위에 상자그림(중앙값·사분위)을 겹쳐 두 집단의 분포 이동을 한눈에 비교
   geom_violin(alpha = 0.3, color = NA) +
   geom_boxplot(width = 0.25, outlier.alpha = 0.05) +
+  # coord_cartesian은 데이터를 지우지 않고 화면만 확대한다 (ylim()은 범위 밖 값을 제거해 통계가 바뀜)
   coord_cartesian(ylim = c(12, 60)) +
   labs(
     title = "당뇨 진단 여부에 따른 BMI 분포 비교 (BRFSS)",
@@ -75,6 +93,7 @@ brfss %>%
   theme(legend.position = "none")
 
 # 4) 시각화 B: 연령대 및 성별에 따른 당뇨 진단 비율
+# BRFSS age_group은 1~13 코드 → 실제 연령 구간 라벨로 바꿔 표·그림에 사용
 age_labels_brfss <- c("18-24", "25-29", "30-34", "35-39", "40-44", "45-49",
                       "50-54", "55-59", "60-64", "65-69", "70-74", "75-79", "80+")
 
@@ -98,6 +117,8 @@ brfss %>%
   summarise(
     n = n(),
     p = mean(diabetes),
+    # 95% 신뢰구간: 정규근사(Wald) p ± 1.96·SE. 칸마다 수천 명이라 충분히 정확하며,
+    # 0% 아래·100% 위로 넘어가지 않도록 pmax/pmin으로 자른다
     se = sqrt(p * (1 - p) / n),
     당뇨비율 = p * 100,
     ci_low = pmax(0, (p - 1.96 * se) * 100),
@@ -122,6 +143,8 @@ brfss %>%
   theme(axis.text.x = element_text(angle = 35, hjust = 1))
 
 # 5) 시각화 C [발표용 핵심]: 주요 건강·생활습관 지표별 당뇨 비율 차이 (덤벨 차트)
+# 덤벨 차트: 지표마다 '미해당(0)'과 '해당(1)' 집단의 당뇨 비율을 두 점으로 찍고 선으로 이어
+#   두 점 사이 거리(차이 %p)가 클수록 당뇨와 관련이 큰 지표로 읽는다
 bin_cols_brfss <- c("high_bp", "high_chol", "diff_walk", "heart_disease_or_attack",
                     "phys_activity", "fruits", "veggies", "hvy_alcohol_consump")
 
@@ -141,12 +164,14 @@ brfss_bin_summary <- brfss %>%
   pivot_longer(-diabetes, names_to = "지표", values_to = "상태") %>%
   group_by(지표, 상태) %>%
   summarise(당뇨비율 = mean(diabetes) * 100, .groups = "drop") %>%
+  # 지표 × 상태(0/1) 긴 표 → 상태_0, 상태_1 두 열로 펼쳐 차이(상태_1 − 상태_0)를 계산
   pivot_wider(names_from = 상태, values_from = 당뇨비율, names_prefix = "상태_") %>%
   mutate(
     차이_pp = 상태_1 - 상태_0,
     지표한글 = bin_labels_brfss[지표],
     차이라벨 = sprintf("%+.1f%%p", 차이_pp)
   ) %>%
+  # 차이 크기 순으로 정렬해 그림에서 위쪽일수록 차이가 큰 지표가 오도록 factor 순서 고정
   arrange(abs(차이_pp)) %>%
   mutate(지표한글 = factor(지표한글, levels = 지표한글))
 
@@ -187,6 +212,8 @@ colSums(is.na(mendeley))
 prop.table(table(mendeley$diabetes)) * 100
 
 # 2) 연속형 변수 요약 (생리학적 불가능값 임시 NA 처리 후 집단별 요약)
+# DiaBD 원자료에는 키 1.2m 미만, 체중 25kg 미만, 맥박 30 미만처럼 생리적으로 불가능한 값이 일부 있다.
+#   분석본(원값)은 그대로 두고, 요약 계산에서만 NA로 바꿔 평균·표준편차가 왜곡되지 않게 한다
 num_vars_mendeley <- c("age", "pulse_rate", "systolic_bp", "diastolic_bp", "glucose", "height", "weight", "bmi")
 
 mendeley_desc <- mendeley %>%
@@ -261,6 +288,8 @@ ggplot(mendeley_age_table, aes(x = 연령대구간, y = 당뇨비율, group = 1)
   theme_minimal()
 
 # 5) 시각화 C [발표용 핵심]: 가족력·기저질환·성별 지표별 당뇨 비율 및 95% 신뢰구간
+# DiaBD는 BRFSS보다 표본이 작아(5,288명, 당뇨 342명) 집단별 비율의 불확실성이 크다
+#   → 막대마다 n과 95% 신뢰구간 오차막대를 함께 표시해 '차이가 확실한지'를 보여 준다
 bin_cols_mendeley <- c("hypertensive", "cardiovascular_disease", "stroke",
                        "sex", "family_diabetes", "family_hypertension")
 
@@ -336,6 +365,7 @@ mendeley_bin_summary %>%
   theme_minimal()
 
 # 6) 추가 시각화 D: 무작위 혈당 검사(glucose) 분포 비교
+#   DiaBD glucose는 공복 여부를 가리지 않은 무작위 1회 측정(mmol/L)이라 Pima의 2시간 부하검사 혈당과 단위·의미가 다르다
 mendeley %>%
   filter(!is.na(glucose)) %>%
   mutate(당뇨여부 = factor(diabetes, levels = c(0, 1),
@@ -360,6 +390,7 @@ colSums(is.na(pima))
 prop.table(table(pima$diabetes)) * 100
 
 # 2) 연속형 변수 요약 (당뇨 없음(0) vs 있음(1) 집단별 비교)
+#   Pima는 원자료의 0값(혈당·혈압·피부두께·인슐린·BMI)을 전처리에서 결측(NA)으로 바꿨다 → 결측수 열로 확인
 num_vars_pima <- c("pregnancies", "glucose_ogtt", "diastolic_bp", "skin_thickness",
                    "insulin_2h", "bmi", "diabetes_pedigree", "age_years")
 

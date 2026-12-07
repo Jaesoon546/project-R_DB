@@ -4,6 +4,17 @@
 # ==============================================================================
 source("config/db_connect.R")
 
+# 통계 v2 — 가설검정 (통계 담당)
+#   실행: Rscript R/analysis_hypothesis.R 는 v1(analysis_descriptive.R)을 먼저 실행한 같은 세션에서 돌린다
+#         (이 파일은 library()를 따로 하지 않음). 한 번에: RUN_ANALYSIS=1 Rscript main.R
+#   검정 선택 규칙
+#     - 연속형·순서형: Shapiro-Wilk(정규성)·F검정(등분산)으로 t검정/Welch/Wilcoxon 중 추천 검정을 고르고,
+#       표에는 Wilcoxon과 t검정 p값을 함께 남긴다. 효과크기 r = |Z|/√N (0.1 작음, 0.3 중간, 0.5 큼)
+#     - 이진형: 기대빈도 5 미만 칸이 있으면 Fisher 정확검정, 아니면 카이제곱 검정
+#     - 여러 변수를 한꺼번에 검정하므로 p값은 BH(Benjamini-Hochberg) 방법으로 보정한다
+#     - 당뇨 가능성 배수: 로지스틱 회귀 계수 exp(계수). 연령·성별을 함께 넣어 그 영향을 감안한다
+#   출력: results/tables/*_practical_*.csv 외, results/plots/*.png (모든 그림에 한 문장 결론 포함)
+# ------------------------------------------------------------------------------
 # 전처리데이터 불러오기
 brfss <- read_ready("brfss_ready")  
 mendeley<- read_ready("mendeley_ready")
@@ -23,6 +34,7 @@ analyze_numeric_practical <- function(df, num_vars, dataset_name, control_vars =
   
   res_list <- lapply(num_vars, function(v) {
     
+    # 당뇨 없음(g0)·있음(g1) 두 집단의 값을 결측을 빼고 꺼낸다
     g0 <- as.numeric(df[[v]][df$diabetes == 0 & !is.na(df$diabetes) & !is.na(df[[v]])])
     g1 <- as.numeric(df[[v]][df$diabetes == 1 & !is.na(df$diabetes) & !is.na(df[[v]])])
     
@@ -32,6 +44,7 @@ analyze_numeric_practical <- function(df, num_vars, dataset_name, control_vars =
     
     # 1. 비모수 검정(Wilcoxon) 및 효과크기 r
     w_res <- wilcox.test(g1, g0, exact = FALSE)
+    # Wilcoxon 통계량 U를 정규근사 Z로 바꿔 효과크기 r = |Z| / √N 계산 (표본이 커도 p값처럼 0으로 붙지 않음)
     U_val <- as.numeric(w_res$statistic)
     mu_U  <- (as.numeric(n0) * as.numeric(n1)) / 2
     sd_U  <- sqrt((as.numeric(n0) * as.numeric(n1) * (N + 1)) / 12)
@@ -40,6 +53,7 @@ analyze_numeric_practical <- function(df, num_vars, dataset_name, control_vars =
     
     # 2. 정규성(Shapiro-Wilk) & 등분산성(var.test) 판정
     set.seed(123)
+    # shapiro.test는 표본 5,000개까지만 받으므로 큰 집단은 무작위 5,000개만 뽑아 검정 (set.seed로 재현 가능)
     g0_sub <- if (n0 > 5000) sample(g0, 5000) else g0
     g1_sub <- if (n1 > 5000) sample(g1, 5000) else g1
     
@@ -62,8 +76,11 @@ analyze_numeric_practical <- function(df, num_vars, dataset_name, control_vars =
     t_res <- t.test(g1, g0, var.equal = is_equal_var)
     
     # 4. 연령·성별을 감안한 당뇨 가능성 배수 (로지스틱 회귀 계수를 exp로 변환, 1보다 크면 당뇨 가능성이 커짐)
+    # unit_scales: 변수를 '의미 있는 단위'로 나눠 넣는다. 예) bmi = 5 → "BMI가 5 오를 때" 배수
+    #   (BMI 1 증가는 너무 작아 1.1배처럼 구분이 안 되기 때문. 눈금만 바꾸는 것이라 p값은 그대로)
     step_val <- if (!is.null(unit_scales) && (v %in% names(unit_scales))) unit_scales[[v]] else 1
     
+    # 검정 변수 자신이 통제변수(연령·성별)이면 감안 배수를 계산하지 않고 "-"로 둔다
     if (!is.null(control_vars) && !(v %in% control_vars)) {
       use_cols    <- unique(c("diabetes", v, control_vars))
       sub_df      <- na.omit(df[, use_cols])
@@ -75,6 +92,7 @@ analyze_numeric_practical <- function(df, num_vars, dataset_name, control_vars =
       se       <- coef_tbl[v, "Std. Error"]
       adj_p    <- coef_tbl[v, "Pr(>|z|)"]
       
+      # exp(계수)가 배수, exp(계수 ± 1.96·SE)가 95% 신뢰구간 (구간이 1을 포함하면 유의하지 않음)
       adj_or     <- round(exp(est), 2)
       adj_or_low <- round(exp(est - 1.96 * se), 2)
       adj_or_hi  <- round(exp(est + 1.96 * se), 2)
@@ -113,6 +131,7 @@ analyze_numeric_practical <- function(df, num_vars, dataset_name, control_vars =
     )
   })
   
+  # 변수별 결과를 한 표로 합친 뒤 Wilcoxon p값을 BH 보정 (보정 p < 0.05면 유의)
   out_df <- bind_rows(res_list)
   out_df$wilcox_p_BH   <- p.adjust(out_df$wilcox_p, method = "BH")
   out_df$wilcox_p_표기 <- ifelse(out_df$wilcox_p_BH < 0.001, "< 0.001", as.character(round(out_df$wilcox_p_BH, 4)))
@@ -121,6 +140,9 @@ analyze_numeric_practical <- function(df, num_vars, dataset_name, control_vars =
                              ifelse(out_df$보정_p < 0.001, "< 0.001", as.character(round(out_df$보정_p, 4))))
   
   # 표에 바로 들어갈 '한 문장 결론' 열 자동 생성
+  # 한 문장 결론 규칙 (위에서부터 먼저 걸리는 문장 사용)
+  #   ① 단변량 p ≥ 0.05 → 차이 없음  ② BH 보정 후 ≥ 0.05 → 보정 후 유의하지 않음
+  #   ③ 연령·성별 감안 후 p ≥ 0.05 → 유의성 소실  ④ 그 외 → 당뇨 가능성 약 N배
   out_df$한문장_결론 <- ifelse(
     out_df$wilcox_p_BH >= 0.05,
     paste0(out_df$변수, "는 다중검정 보정 후 당뇨 집단 간 통계적 차이 없음 (BH p = ", round(out_df$wilcox_p_BH, 3), ", ", out_df$데이터셋, ", n=", format(out_df$전체_n, big.mark=","), ")"),
@@ -141,6 +163,7 @@ analyze_binary_practical <- function(df, bin_vars, dataset_name, control_vars = 
   
   res_list <- lapply(bin_vars, function(v) {
     
+    # 교차표(변수 0/1 × 당뇨 0/1)와 각 집단의 당뇨 비율(%)
     cross_tbl <- table(df[[v]], df$diabetes)
     n0    <- sum(df[[v]] == 0, na.rm = TRUE)
     n1    <- sum(df[[v]] == 1, na.rm = TRUE)
@@ -148,6 +171,7 @@ analyze_binary_practical <- function(df, bin_vars, dataset_name, control_vars = 
     rate0 <- mean(df$diabetes[df[[v]] == 0], na.rm = TRUE) * 100
     rate1 <- mean(df$diabetes[df[[v]] == 1], na.rm = TRUE) * 100
     
+    # 기대빈도 5 미만 칸이 있으면 카이제곱 근사가 부정확하므로 Fisher 정확검정으로 바꾼다
     exp_tbl <- suppressWarnings(chisq.test(cross_tbl)$expected)
     if (any(exp_tbl < 5)) {
       test_res    <- fisher.test(cross_tbl)
@@ -157,6 +181,7 @@ analyze_binary_practical <- function(df, bin_vars, dataset_name, control_vars = 
       test_method <- "chisq.test"
     }
     
+    # 단순비교 배수: 다른 변수 없이 이 변수 하나만 넣은 로지스틱 회귀 → 연령·성별 감안 배수와 비교해 교란 여부 확인
     sub_crude    <- na.omit(df[, c("diabetes", v)])
     fit_crude    <- glm(diabetes ~ ., data = sub_crude, family = binomial)
     crude_tbl    <- summary(fit_crude)$coefficients
@@ -238,6 +263,7 @@ analyze_binary_practical <- function(df, bin_vars, dataset_name, control_vars = 
 # ==============================================================================
 
 # 1. BRFSS
+# 통제변수: BRFSS는 연령대(age_group)·성별(sex), DiaBD는 나이·성별, Pima는 여성만 있어 나이만
 num_vars_brfss <- c("bmi", "gen_hlth", "ment_hlth", "phys_hlth", "age_group", "education", "income")
 bin_vars_brfss <- c("sex", "high_bp", "high_chol", "diff_walk", "heart_disease_or_attack",
                     "phys_activity", "fruits", "veggies", "hvy_alcohol_consump")
@@ -259,6 +285,7 @@ print(brfss_bin_res[, c("변수", "비율차이_pp", "단변량_p_표기", "연�
 
 
 # 2. Mendeley
+# 생리적으로 불가능한 값(키 1.2m 미만 등)은 검정에서만 NA 처리 (v1 EDA와 같은 기준)
 mendeley_clean <- mendeley
 mendeley_clean$height[mendeley_clean$height < 1.2]        <- NA
 mendeley_clean$weight[mendeley_clean$weight < 25]         <- NA
@@ -412,6 +439,9 @@ ggsave("results/plots/3_pima_glucose_boxplot.png", p3_pima, width = 8, height = 
 # ==============================================================================
 # [추가 1] 세 집단 이상 비교: 분산분석(aov) -> 사후검정(TukeyHSD) / Kruskal-Wallis
 # ==============================================================================
+# 질문: 주관적 건강(1 최상 ~ 5 최악) 단계에 따라 평균 BMI가 다른가?
+#   ANOVA(분산분석)로 전체 차이 → η²(에타제곱)로 차이의 크기 → TukeyHSD로 어느 단계끼리 다른지 확인
+#   등분산 가정이 깨질 수 있어(Bartlett) 비모수 Kruskal-Wallis 결과도 함께 본다
 brfss_sub1 <- na.omit(brfss[, c("gen_hlth", "bmi")])
 
 cat("\n==================== [추가 1. 주관적 건강단계(1~5)별 BMI ANOVA & 사후검정] ====================\n")
@@ -477,6 +507,7 @@ trend_tb <- brfss %>%
   ) %>%
   arrange(age_group)
 
+# 추세 검정: 카이제곱처럼 "어딘가 다르다"가 아니라 "구간 순서대로 꾸준히 증가하는가"를 직접 검정
 trend_res <- prop.trend.test(trend_tb$당뇨환자수, trend_tb$전체인원)
 trend_tb$한문장_결론 <- paste0("연령 구간이 올라갈수록 당뇨 유병률이 꾸준히 증가함 (추세 검정 χ² = ",
                           round(as.numeric(trend_res$statistic), 1), ", p < 0.001)")
@@ -511,11 +542,14 @@ ggsave("results/plots/add2_brfss_age_trend.png", p_trend, width = 8.5, height = 
 cat("\n==================== [추가 4. BMI × 연령 상호작용 우도비 검정 (LRT)] ====================\n")
 brfss_inter <- na.omit(brfss[, c("diabetes", "bmi", "age_group", "sex")])
 
+# 질문: BMI가 당뇨에 미치는 영향이 나이에 따라 다른가?
+#   m1(상호작용 없음)과 m2(bmi × age_group 상호작용 포함)를 우도비 검정으로 비교 → p < 0.05면 연령대마다 BMI 효과가 다름
 m1 <- glm(diabetes ~ bmi + age_group + sex, data = brfss_inter, family = binomial)
 m2 <- glm(diabetes ~ bmi * age_group + sex, data = brfss_inter, family = binomial)
 lrt_res <- anova(m1, m2, test = "Chisq")
 print(lrt_res)
 
+# 해석을 쉽게 하려고 13개 연령 코드를 3개 연령대로 묶고, 연령대별로 BMI 5 증가 시 배수를 따로 추정
 brfss_inter$age_cat <- ifelse(brfss_inter$age_group <= 5, "18-44세 (청년층)",
                               ifelse(brfss_inter$age_group <= 9, "45-64세 (중년층)", "65세 이상 (노년층)"))
 brfss_inter$bmi_5   <- brfss_inter$bmi / 5
@@ -571,6 +605,7 @@ ggsave("results/plots/add4_brfss_bmi_age_interaction.png", p_inter, width = 8.5,
 # [추가 5] 세 데이터 공통 결과표 1장 저장 및 콘솔 출력
 # ==============================================================================
 cat("\n==================== [추가 5. 세 데이터셋 공통 핵심 지표 통합표] ====================\n")
+# 세 데이터에 공통으로 있는 BMI·나이·혈압·혈당만 골라 발표용 한 장짜리 비교표를 만든다
 common_summary <- bind_rows(brfss_num_res, mendeley_num_res, pima_num_res) %>%
   filter(변수 %in% c("bmi", "age_group", "age", "age_years",
                    "systolic_bp", "diastolic_bp", "glucose", "glucose_ogtt")) %>%
