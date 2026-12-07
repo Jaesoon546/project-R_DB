@@ -36,9 +36,17 @@ Rscript scripts/load_ready_mysql.R --check  # 적재 상태 검증
 Rscript tests/run_tests.R                   # 단위 테스트 + 분석본 검증 (main.R 실행 후)
 ```
 
-**분석·모델링 실행** — 기본은 공용 DB에서 읽고, `READY_FROM=csv`를 붙이면 `main.R`로 만든 개인 CSV를 쓴다. 결과 표는 `results/tables/`, 그림은 `results/plots/`, 모델링 최종 예측은 `results/models/`에 저장된다(Git 제외).
+**분석·모델링 실행** — 기본은 공용 DB에서 읽고, `READY_FROM=csv`를 붙이면 `main.R`로 만든 개인 CSV를 쓴다. 결과 표는 `results/tables/`, 그림은 `results/plots/`, 모델링 최종 예측은 `results/models/`에 저장된다(Git 제외). 만들어지는 그림·표 전체와 발표용 표시는 [산출물 목록](docs/figures_index.md)에 있다.
+
+| 환경변수 | 값 | 의미 |
+|---|---|---|
+| `RUN_ANALYSIS` | `1` | 전처리 뒤 통계 v1 EDA → v2 가설검정 → v3 상관분석 실행 |
+| `RUN_MODELING` | `1` | 전처리 뒤 모델링 LR → DT → RF → 앙상블 → 그림·Test 최종 평가 실행 |
+| `READY_FROM` | 생략(기본 `db`) / `csv` | 분석본을 공용 DB에서 읽을지, 개인 `data/processed/ready/` CSV에서 읽을지 |
+| `MODEL_CACHE` | 생략(기본 사용) / `0` | 랜덤포레스트 예측 확률 캐시(`results/models/cache/`) 재사용 여부. `0`이면 다시 학습 |
 
 ```bash
+RUN_ANALYSIS=1 RUN_MODELING=1 Rscript main.R   # 공용 DB 기준 전체 실행 (2026-12-07 공용 서버에서 정상 작동 확인)
 RUN_ANALYSIS=1 READY_FROM=csv Rscript main.R   # 전처리 → 통계 v1 EDA → v2 가설검정 → v3 상관분석 (약 1분)
 Rscript R/analysis_descriptive.R   # v1 EDA만
 Rscript R/analysis_correlation.R   # v3 상관분석만
@@ -46,7 +54,7 @@ RUN_MODELING=1 READY_FROM=csv Rscript main.R   # 전처리 → 모델링 LR → 
 READY_FROM=csv Rscript R/modeling_tree.R       # 모델 파일 하나만 (앙상블은 앞의 세 파일 결과가 필요)
 ```
 
-`R/analysis_hypothesis.R`은 패키지를 직접 불러오지 않아 v1 다음에 실행한다(`main.R`은 이 순서로 실행).
+통계 파일 3개와 모델 파일(`modeling_common.R`부터 순서대로)은 각각 단독 실행도 된다. `main.R`은 위 순서로 이어서 실행한다.
 
 HeidiSQL에서는 적재에 사용한 `DB_NAME`과 같은 스키마를 선택한 뒤 `sql/check_ready.sql`을 실행한다. 첫 결과의 `active_schema`와 네 테이블의 집계를 확인한다. 자세한 절차는 [전처리와 DB 적재](docs/ready_workflow.md)에 있다.
 
@@ -54,10 +62,11 @@ HeidiSQL에서는 적재에 사용한 `DB_NAME`과 같은 스키마를 선택한
 
 ```
 project-R_DB/
-├── main.R                    전처리 전체 실행 (prepare_ready → plot_ready), RUN_ANALYSIS=1이면 통계 v1~v3까지
+├── main.R                    전체 실행: 전처리(prepare_ready → plot_ready), RUN_ANALYSIS=1이면 통계 v1~v3, RUN_MODELING=1이면 모델링
 ├── requirements.txt          필요한 R 패키지 목록 (한 줄에 하나)
 ├── install_packages.R        requirements.txt 패키지 설치 + 불러오기 (source 한 번)
 ├── .Renviron.example         DB 접속 설정 예시 (값은 개인 ~/.Renviron에만)
+├── CHANGELOG.md              변경 이력
 ├── config/db_connect.R       DB 연결, read_ready(), split_ready()
 ├── R/
 │   ├── preprocessing.R       출처별 정제 함수 (prepare_ready가 사용)
@@ -67,7 +76,7 @@ project-R_DB/
 │   ├── analysis_descriptive.R  통계 v1: EDA 기술통계·시각화 (통계 담당)
 │   ├── analysis_hypothesis.R   통계 v2: 가설검정·연령·성별 감안 당뇨 가능성 배수 (통계 담당)
 │   ├── analysis_correlation.R  통계 v3: 상관분석·다중공선성 VIF·GVIF (통계 담당)
-│   ├── stats_utils.R           Wilson CI·비율표·SMD·RR·윌콕슨 효과크기 (v2)
+│   ├── stats_utils.R           Wilson CI·비율표·SMD·RR·윌콕슨 효과크기 (v2 리뷰 반영본용, 현재 파이프라인에서는 테스트로만 검증)
 │   ├── metrics.R               ROC-AUC·PR-AUC·혼동행렬 지표 (v2)
 │   ├── modeling_common.R       모델링 공통: 데이터·Fit/Validation 그룹 분할·평가·임계값 탐색·그림 함수
 │   ├── modeling_logistic.R     모델링 1: 로지스틱 회귀 LR-01~05 (모델 담당)
@@ -82,7 +91,7 @@ project-R_DB/
 ├── data/raw/                 원본 CSV 3개 (수정하지 않음)
 ├── data/processed/           생성 파일 (Git 제외)
 ├── results/                  분석 결과 표·그림 (Git 제외)
-├── docs/                     가이드·변수 설명서·보고서·회의록
+├── docs/                     가이드·변수 설명서·보고서·회의록, figures_index.md(산출물 목록)
 └── legacy/                   기존 18열 병합본 (현재 분석에는 사용하지 않음)
 ```
 
@@ -92,6 +101,7 @@ project-R_DB/
 |---|---|
 | [전처리와 DB 적재](docs/ready_workflow.md) | 전처리 규칙과 이유, 서버 실행, 적재·검증, 팀원 조회 |
 | [분석 가이드](docs/data_analysis.md) | 원본 3종 프로파일, 주·보조 분석 범위, 평가 기준 |
+| [산출물 목록](docs/figures_index.md) | 실행으로 만들어지는 그림·표 전체, 발표용 ★ 표시 |
 | [변수 설명서](docs/codebook.md) | 변수별 설명·단위·코드·결측 |
 | [전처리 보고서](docs/preprocessing_report.md) | 전후 행 수, 이상값·중복 처리, 분할별 타깃 비율 |
 | [서버 접속](docs/server_workspace.md) | WSL 터널, 서버 Git 클론, 개인 DB 설정, 오류 대응 |
@@ -108,7 +118,7 @@ project-R_DB/
 |---|---|---|
 | v0 (기준) | 전처리 → 분석본 4개 → MySQL 적재·검증까지 완성. `analysis.R`·`modeling.R`은 TODO, `tests/` 없음 (자가점검 약 66/100) | — |
 | v1 (리뷰 버전) | 팀원이 작성한 분석 코드를 **리뷰 코멘트가 달린 상태 그대로** 등록: `R/analysis_descriptive.R`(기술통계·시각화, 코멘트 `방향`·`[제안 1~8]`), `R/analysis_hypothesis.R`(가설검정, 코멘트 `[보완 1~3]`·`[추가 1~6]`), `R/modeling.R`(로지스틱·결정트리, 코멘트 `[오류]`·`[권장]`·`[확인]`). 함께 저장소 자가점검 리뷰를 반영해 `stratified_split()`을 `R/split_utils.R`로 분리(분석본 CSV 4개 md5 동일), `tests/testthat/` 단위 테스트 17개(검사 50개), `scripts/session_info.R` 환경 기록, `main.R` C 로캘 오류 수정 | 요구사항, 테스트·검증, 코드 구조, 재현성 |
-| v2 (리뷰 반영) | **기술통계**: 3번 반복되던 요약 → `summarise_by_dm()`, 비율 CI Wald → Wilson(`rate_table()`), 직접 적은 숫자(572명·n=394 등) 코드로 계산, 색 의미 통일, 모든 그림 파일 저장, DiaBD 성별 분리·카이제곱/피셔·Cramér's V, 제안 1~8(위험요인 개수, BMI 구간 3개 데이터, 연령×BMI 히트맵, 단계별 비율, 상대위험, SMD, 임상 기준선, 결측 패턴). **가설검정**: 단독 실행 가능, 동점 보정 r + 방향 있는 r_rb, 당뇨 가능성 배수 단위 환산(BMI 5·혈압 10 mmHg 등), 모든 p값 BH 통일, n·CI 오차막대, ANOVA·Tukey·Kruskal, 추세 검정, 상관, BMI×연령 상호작용, 3개 데이터 공통표. **모델링**: 팀 정리본(실행 오류 수정·중복 제거) + Random Forest, prior 보정 결정트리, GBM·순위 평균 앙상블, 재현율 80% 공통 규칙 비교표, 확률 보정 확인, **Test 최종 평가**. 공통 함수 단위 테스트 추가(총 테스트 30개) | 알고리즘·자료구조, 테스트·검증, 요구사항, 가독성, 문서화 |
+| v2 (리뷰 반영) | **기술통계**: 3번 반복되던 요약 → `summarise_by_dm()`, 비율 CI Wald → Wilson(`rate_table()`), 직접 적은 숫자(572명·n=394 등) 코드로 계산, 색 의미 통일, 모든 그림 파일 저장, DiaBD 성별 분리·카이제곱/피셔·Cramér's V, 제안 1~8(위험요인 개수, BMI 구간 3개 데이터, 연령×BMI 히트맵, 단계별 비율, 상대위험, SMD, 임상 기준선, 결측 패턴). **가설검정**: 단독 실행 가능, 동점 보정 r + 방향 있는 r_rb, 당뇨 가능성 배수 단위 환산(BMI 5·혈압 10 mmHg 등), 모든 p값 BH 통일, n·CI 오차막대, ANOVA·Tukey·Kruskal, 추세 검정, 상관, BMI×연령 상호작용, 3개 데이터 공통표. **모델링**: 팀 정리본(실행 오류 수정·중복 제거) + Random Forest, prior 보정 결정트리, GBM·순위 평균 앙상블, 재현율 80% 공통 규칙 비교표, 확률 보정 확인, **Test 최종 평가**. 공통 함수 단위 테스트 추가(총 테스트 30개). 이 단계의 분석·모델링 코드는 이후 아래 파트별 최종본으로 교체되었고 PR #2 기록에 남아 있다 | 알고리즘·자료구조, 테스트·검증, 요구사항, 가독성, 문서화 |
 
 ### 통계분석 파트 단계별 이력 (통계 담당)
 
@@ -145,19 +155,18 @@ Test(74,715명)에는 Validation에서 고른 임계값을 한 번만 적용했�
 
 랜덤포레스트 학습(약 5분)은 예측 확률을 `results/models/cache/`에 저장해 두 번째 실행부터 재사용한다. 다시 학습하려면 `MODEL_CACHE=0`을 붙인다.
 
-### v2 주요 결과 (READY_FROM=csv로 전체 실행해 확인)
+### 주요 결과 (현재 코드로 실행해 확인)
 
 | 구분 | 결과 |
 |---|---|
-| 위험요인 개수 (BRFSS) | 0개 2.3% → 1개 7.2% → 2개 17.1% → 3개 30.4% → 4개 45.9% → 5개 59.2% |
-| 연령·성별을 감안한 당뇨 가능성 (BRFSS) | 고혈압이 있으면 약 4.1배 (3.99~4.21), BMI가 5 오르면 약 1.6배 (1.59~1.62) |
-| BMI×연령 상호작용 | 우도비검정 p < 0.001. BMI가 5 오를 때 당뇨 가능성: 18-44세 약 1.43배 / 45-64세 약 1.58배 / 65세 이상 약 1.66배 (나이가 많을수록 BMI 영향이 큼) |
-| 가장 강한 단일 지표 | 혈당 (SMD: Pima 1.16, DiaBD 0.87) |
-| 모델 비교 (Validation, 재현율 80% 규칙) | GBM ROC-AUC 0.838 / PR-AUC 0.456, 앙상블 0.837 / 0.452, LR+BMI² 0.835 / 0.447, RF 0.832 / 0.434, LR 0.831 / 0.429, 결정트리(prior) 0.794 / 0.340 |
-| **Test 최종 (LR+BMI², 임계값 0.27)** | ROC-AUC 0.832, PR-AUC 0.442, 재현율 54.1%, 정밀도 42.6%, F1 0.476. Validation(0.835)과 거의 같아 과적합 없음 |
-| Test (재현율 80% 임계값 0.135) | 재현율 79.4%, 정밀도 31.6% |
+| 연령·성별을 감안한 당뇨 가능성 (BRFSS, 통계 v2) | 고혈압이 있으면 약 4.1배 (3.99~4.21), BMI가 5 오르면 약 1.61배 |
+| BMI×연령 상호작용 (BRFSS, 통계 v2) | 우도비검정 p < 0.001. BMI가 5 오를 때 당뇨 가능성: 18-44세 약 1.43배 / 45-64세 약 1.58배 / 65세 이상 약 1.66배 (나이가 많을수록 BMI 영향이 큼) |
+| 당뇨 여부에 따른 차이가 가장 큰 지표 (통계 v2, 효과크기 r) | Pima 2시간 경구당부하 혈당 r = 0.48 (중앙값 107 → 140), BRFSS 주관적 건강상태 r = 0.28, DiaBD 혈당 r = 0.19 |
+| **Test 최종 (앙상블 LR + RF, 임계값 0.18)** | ROC-AUC 0.833, PR-AUC 0.445, 재현율 61.6%, 정밀도 39.1%, F1 0.479 (위 모델링 표) |
+
+v1·v2 리뷰 단계에서 냈던 결과(위험요인 개수별 유병률, GBM 비교 등)는 이전 코드 기준이라 PR #2 기록에만 남긴다.
 
 "당뇨 가능성 배수"는 로지스틱 회귀 계수를 지수 변환한 값이다. 나이·성별 등 함께 넣은 조건이 같을 때, 해당 요인이 있거나 1단위(BMI는 5) 늘면 당뇨 가능성이 몇 배가 되는지로 읽는다. 1보다 크면 위험 쪽, 1보다 작으면 보호 쪽이다.
 
-**한계**: 모델 종류를 바꿔도 ROC-AUC가 0.83~0.84에서 멈춘다. BRFSS 설문 변수에 혈당 같은 검사 수치가 없기 때문이며(Pima는 혈당 포함 시 AUC 0.86), 검사 수치가 있는 데이터 추가가 다음 단계다. 모든 결과는 단면 관찰 자료의 연관성이며 인과나 미래 발병 예측이 아니다.
+**한계**: 모델 종류를 바꿔도 ROC-AUC가 0.83~0.84에서 멈춘다. BRFSS 설문 변수에 혈당 같은 검사 수치가 없기 때문이며, 검사 수치가 있는 데이터 추가가 다음 단계다. 모든 결과는 단면 관찰 자료의 연관성이며 인과나 미래 발병 예측이 아니다.
 

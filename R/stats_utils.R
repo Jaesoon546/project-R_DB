@@ -1,4 +1,5 @@
-# 통계 분석 공통 도구 (analysis_descriptive.R, analysis_hypothesis.R가 사용)
+# 통계 분석 공통 도구 (v2 리뷰 반영본에서 사용. 현재 통계 최종본 analysis_*.R은 자체 함수를 쓰며
+# 이 파일을 불러오지 않는다. 검정 요약 함수 모음으로 보관)
 # tests/testthat/test-stats_utils.R에서 손 계산 값과 대조한다.
 # dplyr, tidyr를 사용한다.
 
