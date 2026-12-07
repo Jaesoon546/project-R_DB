@@ -3,7 +3,8 @@
 #   RUN_ANALYSIS=1 RUN_MODELING=1 Rscript main.R
 #   Rscript scripts/collect_figures.R              → docs/figures/<파트>/
 #   Rscript scripts/collect_figures.R 다른/폴더     → 다른/폴더/<파트>/
-# 파트 폴더 안의 기존 png는 지우고 새로 복사한다 (다른 파일은 건드리지 않음).
+# results/plots/에 있는 그림만 덮어쓴다. 폴더에 이미 있는 다른 그림은 지우지 않는다
+# (results/plots/가 일부만 있을 때 제출용 그림이 사라지지 않도록).
 # 파일 이름 규칙은 docs/figures_index.md의 장 구분과 같다.
 
 if (!file.exists("main.R")) stop("저장소 루트에서 실행하세요.")
@@ -33,7 +34,6 @@ if (file.exists(pre)) invisible(file.copy(pre, file.path(dest, "1_preprocessing"
 
 for (p in c(names(parts), "9_other")) {
   out <- file.path(dest, p)
-  if (dir.exists(out)) unlink(list.files(out, pattern = "\\.png$", full.names = TRUE))
   sel <- files[part_of == p]
   if (!length(sel)) next
   dir.create(out, recursive = TRUE, showWarnings = FALSE)
@@ -45,5 +45,15 @@ message(sprintf("%-16s %3d개", "1_preprocessing", as.integer(file.exists(pre)))
 for (p in names(counts)) if (counts[[p]] > 0 || p != "9_other") message(sprintf("%-16s %3d개", p, counts[[p]]))
 if (counts[["9_other"]] > 0) {
   message("규칙에 없는 그림 (9_other): ", paste(files[part_of == "9_other"], collapse = ", "))
+}
+# docs/figures_index.md에 적힌 그림 중 results/plots/에 없는 것 (이전 그림이 그대로 남음)
+index <- file.path("docs", "figures_index.md")
+if (file.exists(index)) {
+  listed <- unique(regmatches(readLines(index, encoding = "UTF-8"),
+                              gregexpr("`[A-Za-z0-9][A-Za-z0-9_.]*\\.png", readLines(index, encoding = "UTF-8"))))
+  listed <- setdiff(unique(sub("^`", "", unlist(listed))), "ready_preprocessing.png")
+  absent <- setdiff(listed, files)
+  if (length(absent)) message("results/plots/에 없어 복사하지 못한 그림 ", length(absent), "개: ",
+                              paste(absent, collapse = ", "))
 }
 message("복사 완료: ", normalizePath(dest))

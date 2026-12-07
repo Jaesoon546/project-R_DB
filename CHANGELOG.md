@@ -117,7 +117,7 @@
 
 - 사용자 결정: 계수 지수값의 전문 용어 대신 "연령·성별을 감안해도 당뇨 가능성이 약 N배"처럼 풀어 쓴다.
 - `R/analysis_hypothesis.R`: 결과표 열 이름(`연령성별_감안_당뇨가능성_배수`, `단순비교_당뇨가능성_배수`, `BMI5증가당_당뇨가능성_배수`, `배수_표기`), 자동 결론 문장, 상호작용 그림 제목·축, 주석. 표 파일 `brfss_bmi_age_interaction_or.csv` → `brfss_bmi_age_interaction.csv`. 연령·성별 보정이 없는 변수(성별 등)는 "단순 비교"로 구분해 표기.
-- `R/modeling.R` 계수표 열 `Odds_Ratio` → `당뇨가능성_배수`, `R/analysis_correlation.R` 주석 1곳, legacy 출력 문구, README·CHANGELOG 문구.
+- `R/modeling.R` 계수표 열 이름을 `당뇨가능성_배수`로 변경, `R/analysis_correlation.R` 주석 1곳, legacy 출력 문구, README·CHANGELOG 문구.
 - 확인: `RUN_ANALYSIS=1 READY_FROM=csv Rscript main.R` 실행 성공(표 25개·그림 15개), 테스트 30개 통과.
 
 ## 2026-12-07 — requirements.txt로 패키지 한 번에 설치
@@ -129,7 +129,7 @@
 
 ## 2026-12-07 — 통계 v3 상관분석 최종본, 통계 파일 주석 보완
 
-- `R/analysis_correlation.R`: 통계 담당 최종본으로 교체([보완 1~3] 반영본). Pima 상관 pairwise·VIF 724명, 공통 변수 상관 비교, 가족력 통합, BRFSS GVIF, 교차 확인표·결론 문장 추가. 업로드 파일의 남은 가설검정 머리말과 끝의 ``` 한 줄(실행 오류)을 정리하고, 교차 확인표의 OR 표현을 당뇨 가능성 배수로 바꿈.
+- `R/analysis_correlation.R`: 통계 담당 최종본으로 교체([보완 1~3] 반영본). Pima 상관 pairwise·VIF 724명, 공통 변수 상관 비교, 가족력 통합, BRFSS GVIF, 교차 확인표·결론 문장 추가. 업로드 파일의 남은 가설검정 머리말과 끝의 ``` 한 줄(실행 오류)을 정리하고, 교차 확인표의 표현을 당뇨 가능성 배수로 바꿈.
 - 통계 파일 3개에 파일 머리말(실행 방법·입출력·흐름)과 검정 선택 이유·지표 해석 주석 추가. 코드 동작은 그대로.
 - 확인: `RUN_ANALYSIS=1 READY_FROM=csv Rscript main.R` 성공(표 29개·그림 17개), 테스트 32개 통과.
 
@@ -196,3 +196,10 @@
 - `docs/figures/1_preprocessing`~`5_modeling`: 전체 실행(`RUN_ANALYSIS=1 RUN_MODELING=1 READY_FROM=csv`) 그림 53개(전처리 1 포함)를 파트별로 정리해 저장소에 포함. 이 실행의 Test 앙상블 ROC-AUC 0.833, PR-AUC 0.445, F1 0.479 (기존과 동일).
 - 트리 구조 그림 3개와 Pima 산점도 행렬은 실행 환경에 rpart.plot·PerformanceAnalytics가 없어 제외. 공용 서버에서 `scripts/collect_figures.R`로 채움.
 - `scripts/collect_figures.R`: `results/plots/` 그림을 파일 이름 규칙으로 파트별 폴더에 복사.
+
+## 2026-12-07 — 최종 제출 정리
+
+- `docs/reports/`: 담당별 보고서 3개(통계분석·모델링·DB·통합) 추가, README "제출물" 표에서 연결. 저장소 공개본에서는 팀원 이름을 가림(김○○, 박○○). 통계·모델링 보고서의 해석 표현을 "당뇨 가능성 배수" 표현으로 통일(서식 유지).
+- `docs/figures/`: 서버 그림 교체 커밋(a407912)에서 서버 `results/plots/`에 없던 그림 39개가 함께 지워져, 이전 실행본으로 복구(서버 실행본 12개는 유지).
+- `scripts/collect_figures.R`: 폴더의 기존 그림을 지우지 않고 있는 그림만 덮어쓰도록 변경. `results/plots/`에 없어 복사하지 못한 그림 목록을 출력.
+- CHANGELOG 옛 기록의 영문 용어 표기 정리.
