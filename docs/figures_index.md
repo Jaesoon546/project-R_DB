@@ -5,7 +5,7 @@
 `results/`는 Git에 올리지 않으므로 공용 서버에서 실행한 뒤 그 폴더에서 가져간다.
 
 **발표** 열: ★ = 발표 슬라이드에 바로 쓰기 좋은 그림, ☆ = 보조 슬라이드·부록용, 빈칸 = 확인용.
-그림 55개 + 전처리 1개, 표 44개 (2026-12-07 개인 CSV로 실행해 확인).
+그림 56개 + 전처리 1개, 표 44개 (2026-12-07 개인 CSV로 실행해 확인).
 
 ## 1. 전처리 (`R/prepare_ready.R`, `R/plot_ready.R`)
 
@@ -59,6 +59,7 @@
 |---|---|---|
 | `brfss_corrplot.png`, `mendeley_corrplot.png`, `pima_corrplot.png` | 데이터셋별 Spearman 상관행렬 | ☆ (하나만) |
 | `brfss_pheatmap.png`, `mendeley_pheatmap.png`, `pima_pheatmap.png` | 변수 군집 히트맵 (비슷하게 움직이는 변수 묶음) | |
+| `pima_scatter_matrix.png` | Pima 혈당·BMI·나이·임신 횟수·인슐린 산점도 행렬 (결측 없는 392명) | |
 | `cor_high_pairs_summary.png` | 독립변수 간 고상관 쌍(\|ρ\| ≥ 0.5) 비교 | ★ |
 | `mendeley_vif_before_after.png` | Mendeley height·weight 제거 전후 VIF 비교 | ★ |
 | `cor_target_3datasets.png` | 같은 변수의 당뇨 상관 크기가 데이터셋마다 다름 | ★ |

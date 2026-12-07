@@ -68,3 +68,11 @@ if (run_modeling) {
     source(path, local = modeling_env, encoding = "UTF-8")
   }
 }
+
+if (run_analysis || run_modeling) {
+  # results/는 Git에 올리지 않으므로 저장소에는 없고, 실행할 때 저장소 루트 아래에 만들어진다
+  for (d in c("results/plots", "results/tables", "results/models")) {
+    if (dir.exists(d)) message(sprintf("%-15s %3d개  %s", d, length(list.files(d, pattern = "\\.(png|csv|rds)$")),
+                                       normalizePath(d)))
+  }
+}
