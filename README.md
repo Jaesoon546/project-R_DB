@@ -48,7 +48,7 @@ Rscript scripts/load_ready_mysql.R --check  # 적재 상태 검증
 Rscript tests/run_tests.R                   # 단위 테스트 + 분석본 검증 (main.R 실행 후)
 ```
 
-**분석·모델링 실행** — 기본은 공용 DB에서 읽고, `READY_FROM=csv`를 붙이면 `main.R`로 만든 개인 CSV를 쓴다. 결과 표는 `results/tables/`, 그림은 `results/plots/`, 모델링 최종 예측은 `results/models/`에 저장된다(Git 제외). `results/`는 Git에 올리지 않아 저장소에는 없고, 실행하면 **저장소 루트 아래에 자동으로 만들어진다** (RStudio에서는 `setwd("~/work/project-R_DB")` 후 실행). `main.R`은 끝에 세 폴더의 파일 수와 전체 경로를 출력한다. 만들어지는 그림·표 전체와 발표용 표시는 [산출물 목록](docs/figures_index.md)에 있다.
+**분석·모델링 실행** — 기본은 공용 DB에서 읽고, `READY_FROM=csv`를 붙이면 `main.R`로 만든 개인 CSV를 쓴다. 결과 표는 `results/tables/`, 그림은 `results/plots/`, 모델링 최종 예측은 `results/models/`에 저장된다(Git 제외). `results/`는 Git에 올리지 않아 저장소에는 없고, 실행하면 **저장소 루트 아래에 자동으로 만들어진다** (RStudio에서는 `setwd("~/work/project-R_DB")` 후 실행). `main.R`은 끝에 세 폴더의 파일 수와 전체 경로를 출력한다. 만들어지는 그림·표 전체와 발표용 표시는 [산출물 목록](docs/figures_index.md)에 있다. **제출용 그림은 `docs/figures/` 아래 파트별 폴더**에 넣어 두었고, 다시 실행한 뒤에는 `Rscript scripts/collect_figures.R`로 같은 구조로 다시 모은다.
 
 | 환경변수 | 값 | 의미 |
 |---|---|---|
@@ -98,12 +98,14 @@ project-R_DB/
 │   └── modeling_visualization.R  모델링 5: 단계별 그림, Test 최종 평가
 ├── scripts/load_ready_mysql.R  분석본 4개 MySQL 적재·검증
 ├── scripts/session_info.R    실행 환경 기록 → docs/session_info.txt
+├── scripts/collect_figures.R  results/plots/ 그림을 docs/figures/<파트>/로 모음 (제출용)
 ├── tests/                    testthat 단위 테스트 (run_tests.R로 실행)
 ├── sql/check_ready.sql       적재 건수 확인 쿼리
 ├── data/raw/                 원본 CSV 3개 (수정하지 않음) + 출처·라이선스 README
 ├── data/processed/           생성 파일 (Git 제외)
 ├── results/                  분석 결과 표·그림 (Git 제외)
 ├── docs/                     가이드·변수 설명서·보고서·회의록, figures_index.md(산출물 목록)
+│   └── figures/              제출용 그림: 1_preprocessing, 2_eda, 3_hypothesis, 4_correlation, 5_modeling
 └── legacy/                   기존 18열 병합본 (현재 분석에는 사용하지 않음)
 ```
 
