@@ -10,7 +10,7 @@
 #   RUN_ANALYSIS=1 READY_FROM=csv Rscript main.R   방금 만든 개인 CSV로 분석
 #   결과: results/tables/*.csv, results/plots/*.png (Git 제외)
 #
-# 모델링(LR → 의사결정트리 → 랜덤포레스트 → 앙상블·Test 최종 평가)은 RUN_MODELING=1을 붙인다.
+# 모델링(LR → 의사결정트리 → 랜덤포레스트 → 앙상블 → 그림·Test 최종 평가)은 RUN_MODELING=1을 붙인다.
 #   RUN_MODELING=1 READY_FROM=csv Rscript main.R                  전처리 → 모델링
 #   RUN_ANALYSIS=1 RUN_MODELING=1 READY_FROM=csv Rscript main.R   전처리 → 통계 → 모델링
 #   처음 약 8분(랜덤포레스트 학습), 이후 results/models/cache/를 재사용해 약 1분. 다시 학습: MODEL_CACHE=0
@@ -61,7 +61,8 @@ if (run_modeling) {
                       "R/modeling_logistic.R",   # LR-01 ~ LR-05
                       "R/modeling_tree.R",       # DT-01 ~ DT-08
                       "R/modeling_rf.R",         # RF-01 ~ RF-06
-                      "R/modeling_ensemble.R")   # ENS-01 ~ ENS-03, Test 최종 평가
+                      "R/modeling_ensemble.R",   # ENS-01 ~ ENS-02, 최종 앙상블(LR + RF)
+                      "R/modeling_visualization.R")  # 단계별 그림, Test 최종 평가
   for (path in modeling_steps) {
     message("== ", path)
     source(path, local = modeling_env, encoding = "UTF-8")

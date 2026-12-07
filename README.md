@@ -73,7 +73,8 @@ project-R_DB/
 │   ├── modeling_logistic.R     모델링 1: 로지스틱 회귀 LR-01~05 (모델 담당)
 │   ├── modeling_tree.R         모델링 2: 의사결정트리 DT-01~08
 │   ├── modeling_rf.R           모델링 3: 랜덤포레스트 RF-01~06 (학습 결과 캐시)
-│   └── modeling_ensemble.R     모델링 4: 앙상블 ENS-01~03, Test 최종 평가
+│   ├── modeling_ensemble.R     모델링 4: 앙상블 ENS-01~02, 최종 앙상블 LR + RF
+│   └── modeling_visualization.R  모델링 5: 단계별 그림, Test 최종 평가
 ├── scripts/load_ready_mysql.R  분석본 4개 MySQL 적재·검증
 ├── scripts/session_info.R    실행 환경 기록 → docs/session_info.txt
 ├── tests/                    testthat 단위 테스트 (run_tests.R로 실행)
@@ -121,23 +122,26 @@ project-R_DB/
 
 ### 모델링 파트 (모델 담당)
 
-모델 담당 최종본(LR·DT·RF·앙상블 4개 파일)을 정리했다. 네 파일에 똑같이 있던 패키지·데이터 불러오기·factor 변환·Fit/Validation 그룹 분할·평가 함수·임계값 탐색·비교 그림은 `R/modeling_common.R` 하나로 모으고, 각 모델 파일은 실험 흐름만 남겼다 (약 3,800줄 → 790줄). 실험 번호와 팀이 고른 하이퍼파라미터는 그대로 두었다.
+모델 담당 최종본(LR·DT·RF·앙상블·시각화 5개 파일)을 정리했다. 네 파일에 똑같이 있던 패키지·데이터 불러오기·factor 변환·Fit/Validation 그룹 분할·평가 함수·임계값 탐색·비교 그림은 `R/modeling_common.R` 하나로 모으고, 각 모델 파일은 실험 흐름만 남겼다 (약 3,800줄 → 790줄). 실험 번호와 팀이 고른 하이퍼파라미터는 그대로 두었다.
 
 | 파일 | 실험 | 최종 선택 (Validation 기준) |
 |---|---|---|
 | `R/modeling_logistic.R` | LR-01 기본 → LR-02 F1 최대 임계값 → LR-03 PR 균형 → LR-04-A 고정 임계값 → LR-04-B/C 다항항 → LR-05 BMI 스플라인 | LR + BMI², 임계값 0.27 (F1 최대 0.22와 PR 균형 0.32의 중간, 코드로 계산) |
 | `R/modeling_tree.R` | DT-01 기본 → DT-02/03 cp → DT-04 maxdepth → DT-05 minsplit → DT-06 minbucket → DT-07 임계값 → DT-08 사전확률 50:50 | cp 0.0001, depth 10, minsplit 200, minbucket 50, 임계값 0.23 |
 | `R/modeling_rf.R` | RF-01 기본 → RF-02 ntree → RF-03 mtry → RF-04 nodesize → RF-05 maxnodes → RF-06 임계값 | ntree 200, mtry 4, nodesize 20, 임계값 0.16 |
-| `R/modeling_ensemble.R` | ENS-01 세 모델 확률 평균 → ENS-02 조합 비교 → ENS-03 임계값 → Test 최종 평가 | LR + DT + RF 평균, 임계값 0.20 |
+| `R/modeling_ensemble.R` | ENS-01 개별 모델과 LR + DT + RF 소프트 보팅 → ENS-02 두 모델 조합 비교 | LR + RF 평균, 임계값 0.18 (F1 최대) |
+| `R/modeling_visualization.R` | 모델별 개발 과정 그림 → Test 평가 (TEST-01 선정 임계값 / TEST-02 0.50 / TEST-03 재현율 80%) → Validation vs Test | 그림 `results/plots/model_*.png` |
 
-Test(74,715명)에는 Validation에서 고른 임계값을 한 번만 적용했다.
+Test(74,715명)에는 Validation에서 고른 임계값을 한 번만 적용했다 (TEST-01, 선정 임계값).
 
 | 모델 (임계값) | Test ROC-AUC | PR-AUC | 재현율 | 정밀도 | F1 |
 |---|---:|---:|---:|---:|---:|
 | LR + BMI² (0.27) | 0.832 | 0.442 | 54.1% | 42.6% | 0.476 |
 | Decision Tree (0.23) | 0.798 | 0.398 | 48.0% | 41.8% | 0.447 |
 | Random Forest (0.16) | 0.813 | 0.429 | 57.0% | 40.0% | 0.470 |
-| 앙상블 LR + DT + RF (0.20) | 0.829 | 0.442 | 59.4% | 40.0% | 0.478 |
+| **앙상블 LR + RF (0.18)** | **0.833** | **0.445** | 61.6% | 39.1% | **0.479** |
+
+재현율 80% 임계값(TEST-03)에서는 네 모델 모두 Test 재현율 79~80%, 정밀도 28~32%다 (앙상블 정밀도 31.5%).
 
 랜덤포레스트 학습(약 5분)은 예측 확률을 `results/models/cache/`에 저장해 두 번째 실행부터 재사용한다. 다시 학습하려면 `MODEL_CACHE=0`을 붙인다.
 
