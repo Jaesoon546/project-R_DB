@@ -272,6 +272,28 @@ if (nrow(high_cor_all) > 0) {
   high_cor_plot_df <- high_cor_all %>%
     mutate(변수쌍_라벨 = paste0("[", 데이터셋, "] ", 변수1, " ↔ ", 변수2))
   
+  # 부제목은 실제로 뽑힌 쌍에서 자동으로 만든다 (데이터가 바뀌어도 그림 속 문장과 막대가 어긋나지 않게)
+  #   |ρ| ≥ 0.7(강한 상관) 쌍을 한글 이름과 ρ로 나열하고, 어느 단계에서 처리하는지 덧붙인다
+  var_label_kr <- c(
+    family_diabetes = "당뇨 가족력", family_hypertension = "고혈압 가족력",
+    weight = "몸무게", height = "키", bmi = "BMI", sex = "성별", age = "나이", age_years = "나이",
+    systolic_bp = "수축기 혈압", diastolic_bp = "이완기 혈압",
+    glucose = "혈당", glucose_ogtt = "2시간 혈당", insulin_2h = "인슐린",
+    skin_thickness = "피부두께", pregnancies = "임신 횟수",
+    gen_hlth = "주관적 건강", phys_hlth = "신체 건강 나쁜 날", ment_hlth = "정신 건강 나쁜 날",
+    diff_walk = "보행 곤란", income = "소득", education = "교육 수준", age_group = "연령대"
+  )
+  to_kr <- function(v) ifelse(v %in% names(var_label_kr), var_label_kr[v], v)
+  strong_pairs <- high_cor_all %>% filter(abs(Spearman_rho) >= 0.7)
+  strong_text  <- if (nrow(strong_pairs) > 0) {
+    paste(sprintf("%s-%s %.2f", to_kr(strong_pairs$변수1), to_kr(strong_pairs$변수2), strong_pairs$Spearman_rho),
+          collapse = ", ")
+  } else "없음"
+  high_cor_subtitle <- paste0(
+    "결론: |ρ| ≥ 0.5 쌍 ", nrow(high_cor_all), "개 중 강한 상관(|ρ| ≥ 0.7) ", nrow(strong_pairs), "개\n  ", strong_text,
+    "\n→ 한 모델 동시 투입 시 다중공선성 주의 (Mendeley 키·몸무게 제거: 3단계, 가족력 통합: 5단계에서 검증)"
+  )
+
   p_high_cor <- ggplot(high_cor_plot_df,
                        aes(x = reorder(변수쌍_라벨, abs(Spearman_rho)), y = Spearman_rho, fill = 데이터셋)) +
     geom_col(width = 0.6) +
@@ -279,17 +301,18 @@ if (nrow(high_cor_all) > 0) {
     geom_hline(yintercept = 0.7, linetype = "dotted", color = "#B0171F", linewidth = 0.9) +
     geom_text(aes(label = sprintf("ρ = %.3f", Spearman_rho)), hjust = -0.15, fontface = "bold", size = 3.8) +
     coord_flip() +
-    ylim(0, max(high_cor_plot_df$Spearman_rho, 0.8) * 1.15) +
+    ylim(0, max(high_cor_plot_df$Spearman_rho, 0.8) * 1.25) +  # 막대 끝 ρ 라벨이 잘리지 않도록 여유
     scale_fill_manual(values = c("BRFSS" = "#4E79A7", "Mendeley" = "#F28E2B", "Pima" = "#59A14F")) +
     labs(title    = "[상관분석] 독립변수 간 고상관 쌍 (|Spearman ρ| ≥ 0.5) 비교",
-         subtitle = "결론: 혈압(수축기-이완기), 체격(키-몸무게-BMI), 혈당-인슐린 등 강하게 겹치는 쌍은 모델 투입 시 다중공선성 주의",
+         subtitle = high_cor_subtitle,
          caption  = paste0("빨간 점선: ρ = 0.5(주의), 진한 점선: ρ = 0.7(강한 상관) | ", common_caption),
          x = "", y = "Spearman 상관계수 (ρ)", fill = "데이터셋") +
     theme_minimal(base_size = 12) +
-    theme(plot.subtitle = element_text(face = "bold", color = "#1B365D", size = 9.5))
+    theme(plot.subtitle = element_text(face = "bold", color = "#1B365D", size = 9.5),
+          plot.title.position = "plot", plot.caption.position = "plot")  # 제목·부제목을 그림 왼쪽 끝부터 배치
   
   print(p_high_cor)
-  ggsave("results/plots/cor_high_pairs_summary.png", p_high_cor, width = 9, height = 5.2, dpi = 150, bg = "white")
+  ggsave("results/plots/cor_high_pairs_summary.png", p_high_cor, width = 10, height = 6, dpi = 150, bg = "white")
 }
 
 
@@ -331,7 +354,10 @@ p_vif_comp <- ggplot(vif_comp_df, aes(x = reorder(변수, VIF), y = VIF, fill = 
   scale_fill_manual(values = c("1. 제거 전 (전체 변수 포함)" = "#BAB0AC",
                                "2. 제거 후 (height·weight 제외)" = "#4E79A7")) +
   labs(title    = "[Mendeley] 다중공선성(VIF) 해결 전·후 비교 (height·weight 제거 효과)",
-       subtitle = "결론: 파생 관계인 height·weight를 제거하면 모든 변수의 VIF가 안정 기준(5 미만)으로 낮아짐",
+       # 최대 VIF를 결과에서 직접 읽어 문장을 만든다 (5 미만 여부도 결과에 따라 바뀜)
+       subtitle = paste0("결론: 파생 관계인 height·weight를 제거하면 최대 VIF ", max(vif_before$VIF), " → ",
+                         max(vif_after$VIF),
+                         ifelse(max(vif_after$VIF) < 5, " (모든 변수가 안정 기준 5 미만)", " (일부 변수는 아직 5 이상)")),
        caption  = paste0("주황 점선: VIF = 5(주의), 빨간 실선: VIF = 10(심각한 다중공선성) | ", common_caption),
        x = "", y = "분산팽창계수 (VIF)", fill = "분석 단계") +
   theme_minimal(base_size = 12) +

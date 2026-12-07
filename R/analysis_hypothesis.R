@@ -3,10 +3,13 @@
 #   - 모든 분석 결과표는 콘솔(Console)에 출력되고, 모든 그래프는 Plots 창에 표시 + 파일 저장됨
 # ==============================================================================
 source("config/db_connect.R")
+# 단독 실행해도 멈추지 않도록 사용하는 패키지를 직접 불러온다 (설치: source("install_packages.R"))
+library(dplyr)
+library(ggplot2)
 
 # 통계 v2 — 가설검정 (통계 담당)
-#   실행: Rscript R/analysis_hypothesis.R 는 v1(analysis_descriptive.R)을 먼저 실행한 같은 세션에서 돌린다
-#         (이 파일은 library()를 따로 하지 않음). 한 번에: RUN_ANALYSIS=1 Rscript main.R
+#   실행: 저장소 루트에서 Rscript R/analysis_hypothesis.R 로 단독 실행 가능 (개인 CSV: READY_FROM=csv)
+#         한 번에: RUN_ANALYSIS=1 Rscript main.R (v1 → v2 → v3)
 #   검정 선택 규칙
 #     - 연속형·순서형: Shapiro-Wilk(정규성)·F검정(등분산)으로 t검정/Welch/Wilcoxon 중 추천 검정을 고르고,
 #       표에는 Wilcoxon과 t검정 p값을 함께 남긴다. 효과크기 r = |Z|/√N (0.1 작음, 0.3 중간, 0.5 큼)

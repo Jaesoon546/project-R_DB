@@ -132,3 +132,10 @@
 - `R/analysis_correlation.R`: 통계 담당 최종본으로 교체([보완 1~3] 반영본). Pima 상관 pairwise·VIF 724명, 공통 변수 상관 비교, 가족력 통합, BRFSS GVIF, 교차 확인표·결론 문장 추가. 업로드 파일의 남은 가설검정 머리말과 끝의 ``` 한 줄(실행 오류)을 정리하고, 교차 확인표의 OR 표현을 당뇨 가능성 배수로 바꿈.
 - 통계 파일 3개에 파일 머리말(실행 방법·입출력·흐름)과 검정 선택 이유·지표 해석 주석 추가. 코드 동작은 그대로.
 - 확인: `RUN_ANALYSIS=1 READY_FROM=csv Rscript main.R` 성공(표 29개·그림 17개), 테스트 32개 통과.
+
+## 2026-12-07 — 발표 전 통계 코드 정리 (그림 저장, 단독 실행, 그림 문장 자동 생성)
+
+- `R/analysis_descriptive.R`: EDA 그림 11개를 모두 `results/plots/eda_데이터셋_번호_내용.png`로 저장(`save_plot()`: 화면 출력 + 300dpi, 흰 배경).
+- `R/analysis_hypothesis.R`: `library(dplyr)`, `library(ggplot2)`를 직접 불러와 `Rscript R/analysis_hypothesis.R` 단독 실행 시 멈추지 않음.
+- `R/analysis_correlation.R`: 고상관 쌍 그림 부제목을 실제로 뽑힌 쌍(|ρ| ≥ 0.7)에서 자동 생성(가족력 당뇨-고혈압 0.97 등 이전 문장에 없던 쌍 반영), ρ 라벨·부제목 잘림 수정. 키·몸무게 제거 전후 VIF 그림 부제목도 결과의 최대 VIF로 생성.
+- 확인: `RUN_ANALYSIS=1 READY_FROM=csv Rscript main.R` 성공(표 29개·그림 28개), 세 파일 각각 단독 실행 성공, 테스트 32개 통과.

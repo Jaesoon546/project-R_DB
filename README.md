@@ -110,8 +110,8 @@ project-R_DB/
 
 | 단계 | 파일 | 내용 | 주요 산출물 (`results/`) |
 |---|---|---|---|
-| 통계 v1 — EDA | `R/analysis_descriptive.R` | 세 데이터셋 당뇨 여부별 요약(평균·중앙값·사분위·0 비율), 연령대별 유병률, 이진 위험요인 비교와 시각화 | `tables/*_summary_by_diabetes.csv`, `*_age_diabetes_rate.csv`, `brfss_binary_diff.csv`, `mendeley_binary_rate_ci.csv` |
-| 통계 v2 — 가설검정 | `R/analysis_hypothesis.R` | 연속형(정규성·등분산에 따라 t/Welch/Wilcoxon, 효과크기 r)·이진형(카이제곱/피셔, 당뇨 가능성 배수) 검정 함수, 연령·성별을 감안한 당뇨 가능성 배수, BH 보정, 표·그림에 한 문장 결론 자동 삽입, ANOVA·Tukey, 연령 추세 검정, BMI×연령 상호작용, 세 데이터 공통표 | `tables/*_practical_*.csv`, `common_summary_3datasets.csv`, `plots/1_*~3_*.png`, `add1·2·4_*.png` |
+| 통계 v1 — EDA | `R/analysis_descriptive.R` | 세 데이터셋 당뇨 여부별 요약(평균·중앙값·사분위·0 비율), 연령대별 유병률, 이진 위험요인 비교와 시각화 | `tables/*_summary_by_diabetes.csv`, `*_age_diabetes_rate.csv`, `brfss_binary_diff.csv`, `mendeley_binary_rate_ci.csv`, `plots/eda_*.png`(11개) |
+| 통계 v2 — 가설검정 | `R/analysis_hypothesis.R` | 단독 실행 가능. 연속형(정규성·등분산에 따라 t/Welch/Wilcoxon, 효과크기 r)·이진형(카이제곱/피셔, 당뇨 가능성 배수) 검정 함수, 연령·성별을 감안한 당뇨 가능성 배수, BH 보정, 표·그림에 한 문장 결론 자동 삽입, ANOVA·Tukey, 연령 추세 검정, BMI×연령 상호작용, 세 데이터 공통표 | `tables/*_practical_*.csv`, `common_summary_3datasets.csv`, `plots/1_*~3_*.png`, `add1·2·4_*.png` |
 | 통계 v3 — 상관분석 | `R/analysis_correlation.R` | Pearson·Spearman 상관행렬과 당뇨와의 상관 순위(Pima는 결측 때문에 쌍별 가용 인원 사용), VIF 다중공선성(Pima는 인슐린·피부두께 제외 724명), 설명변수 고상관 쌍(\|ρ\| ≥ 0.5), DiaBD 키·체중 제거 전후 VIF, 세 데이터 공통 변수 상관 비교, DiaBD 가족력 통합, BRFSS 범주형 투입 시 GVIF, 상관·모델 중요도·가설검정 교차 확인과 결론 문장 | `tables/*_cor_target.csv`, `*_vif.csv`, `all_datasets_high_cor_pairs.csv`, `mendeley_vif_before_after.csv`, `cor_target_3datasets_common.csv`, `brfss_gvif_factor_model.csv`, `brfss_cor_vs_model_crosscheck.csv`, `cor_final_summary_sentences.csv`, `plots/*_corrplot.png`, `*_pheatmap.png`, `cor_high_pairs_summary.png`, `cor_target_3datasets.png`, `brfss_gvif_factor.png` |
 
 ### v2 주요 결과 (READY_FROM=csv로 전체 실행해 확인)
