@@ -11,6 +11,18 @@
 
 ![파일별 학습·평가 건수와 당뇨 양성률, 변수별 결측률](docs/figures/ready_preprocessing.png)
 
+### 데이터 출처
+
+원본 CSV 3개는 외부 공개 데이터이며 저작권은 원 저작자에게 있다. 자세한 출처·라이선스·변경 내용은 [data/raw/README.md](data/raw/README.md)에 있다.
+
+| 데이터 | 원 저작자·배포처 | 라이선스 |
+|---|---|---|
+| BRFSS 2015 가공본 | CDC BRFSS 2015 원 설문, Alex Teboul 가공 ([Kaggle](https://www.kaggle.com/datasets/alexteboul/diabetes-health-indicators-dataset)) | 미확인 (Kaggle 페이지 기준) |
+| DiaBD | Prama, Rahman, Zaman, Sarker, Mamun (2025), [Mendeley Data](https://data.mendeley.com/datasets/m8cgwxs9s6/2), DOI [10.17632/m8cgwxs9s6.2](https://doi.org/10.17632/m8cgwxs9s6.2) | CC BY 4.0 |
+| Pima Indians Diabetes | NIDDK 소유, V. Sigillito 기증, UCI ML Repository 배포 (현재 UCI에서 제공 안 됨) | 명시된 라이선스 찾지 못함 |
+
+원본 파일은 수정하지 않았고, 분석용 가공본은 실행 때 만든다(규칙은 [전처리 보고서](docs/preprocessing_report.md)).
+
 ## 역할별 시작하기
 
 **팀원 (통계·모델 담당)** — 서버 RStudio에서 공용 DB를 읽는다.
@@ -88,7 +100,7 @@ project-R_DB/
 ├── scripts/session_info.R    실행 환경 기록 → docs/session_info.txt
 ├── tests/                    testthat 단위 테스트 (run_tests.R로 실행)
 ├── sql/check_ready.sql       적재 건수 확인 쿼리
-├── data/raw/                 원본 CSV 3개 (수정하지 않음)
+├── data/raw/                 원본 CSV 3개 (수정하지 않음) + 출처·라이선스 README
 ├── data/processed/           생성 파일 (Git 제외)
 ├── results/                  분석 결과 표·그림 (Git 제외)
 ├── docs/                     가이드·변수 설명서·보고서·회의록, figures_index.md(산출물 목록)
