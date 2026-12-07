@@ -9,8 +9,10 @@ COL_NEG <- "#8C9BB5"
 # 데이터 위치: 기본은 공용 DB, 개인 CSV는 READY_FROM=csv (Rscript main.R 실행 후)
 ready_source <- function() Sys.getenv("READY_FROM", "db")
 
-# 그림 저장 (폴더 자동 생성, 흰 배경)
-save_plot <- function(plot, file, width = 9, height = 5.5, dir = file.path("results", "figures")) {
+# 그림 저장 (폴더 자동 생성, 흰 배경). 다른 분석·모델링 그림과 같은 results/plots/에 저장한다.
+# 참고: analysis_descriptive.R, modeling_common.R에도 같은 이름의 save_plot()이 있지만
+#       main.R은 파일마다 따로 환경에서 실행하므로 서로 덮어쓰지 않는다.
+save_plot <- function(plot, file, width = 9, height = 5.5, dir = file.path("results", "plots")) {
   dir.create(dir, recursive = TRUE, showWarnings = FALSE)
   ggplot2::ggsave(file.path(dir, file), plot, width = width, height = height, dpi = 180, bg = "white")
   invisible(file.path(dir, file))

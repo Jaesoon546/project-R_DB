@@ -1,5 +1,5 @@
 # ==============================================================================
-# [4단계] 세 데이터셋(BRFSS, Mendeley, Pima) 통합 가설검정 + 그래프·표 내 한 문장 결론 자동 삽입
+# 통계 v2 — 세 데이터셋(BRFSS, Mendeley, Pima) 통합 가설검정 + 그래프·표 내 한 문장 결론 자동 삽입
 #   - 모든 분석 결과표는 콘솔(Console)에 출력되고, 모든 그래프는 Plots 창에 표시 + 파일 저장됨
 # ==============================================================================
 source("config/db_connect.R")
@@ -7,7 +7,7 @@ source("config/db_connect.R")
 library(dplyr)
 library(ggplot2)
 
-# 통계 v2 — 가설검정 (통계 담당)
+# 가설검정 (통계 담당)
 #   실행: 저장소 루트에서 Rscript R/analysis_hypothesis.R 로 단독 실행 가능 (개인 CSV: READY_FROM=csv)
 #         한 번에: RUN_ANALYSIS=1 Rscript main.R (v1 → v2 → v3)
 #   검정 선택 규칙
@@ -332,6 +332,12 @@ print(pima_num_res[, c("변수", "중앙값_차이", "wilcox_p_표기", "효과�
 # [실행 2] 그래프 안에 '한 문장 결론(subtitle)' + '주의 문구(caption)' 직접 삽입하여 그리기
 # ==============================================================================
 
+# 긴 결론 문장이 그림 오른쪽에서 잘리지 않도록 " | " 위치에서 줄을 나누고, 그래도 길면 단어 단위로 접는다
+wrap_sub <- function(x, width = 80) {
+  parts <- strsplit(x, " | ", fixed = TRUE)[[1]]
+  paste(unlist(lapply(parts, strwrap, width = width)), collapse = "\n")
+}
+
 # 그림 1. [BRFSS] 고혈압(high_bp) 유병률
 brfss_bp_summary <- brfss %>%
   filter(!is.na(diabetes) & !is.na(high_bp)) %>%
@@ -349,7 +355,7 @@ p1_brfss <- ggplot(brfss_bp_summary, aes(x = 고혈압여부, y = 당뇨유병�
   ylim(0, max(brfss_bp_summary$당뇨유병률) * 1.25) +
   scale_fill_manual(values = c("#76B7B2", "#F28E2B")) +
   labs(title    = "[BRFSS] 고혈압 여부에 따른 당뇨 유병률(%) 비교",
-       subtitle = fig1_conclusion,
+       subtitle = wrap_sub(fig1_conclusion),
        caption  = common_caption,
        x = "", y = "당뇨 유병률 (%)") +
   theme_minimal(base_size = 12) +
@@ -357,7 +363,7 @@ p1_brfss <- ggplot(brfss_bp_summary, aes(x = 고혈압여부, y = 당뇨유병�
         plot.subtitle   = element_text(face = "bold", color = "#1B365D", size = 10.5))
 
 print(p1_brfss)
-ggsave("results/plots/1_brfss_highbp_barplot.png", p1_brfss, width = 8, height = 5.2, dpi = 150)
+ggsave("results/plots/1_brfss_highbp_barplot.png", p1_brfss, width = 8, height = 5.2, dpi = 150, bg = "white")
 
 
 # 그림 2. [Mendeley] 혈당(glucose) 분포 비교 Boxplot
@@ -375,7 +381,7 @@ p2_mendeley_glu <- ggplot(mendeley_glu_df, aes(x = 당뇨여부, y = glucose, fi
   stat_summary(fun = mean, geom = "point", shape = 23, size = 3.5, fill = "white") +
   scale_fill_manual(values = c("#4E79A7", "#E15759")) +
   labs(title    = "[Mendeley] 당뇨 여부에 따른 혈당(glucose) 분포 비교",
-       subtitle = fig2_conclusion,
+       subtitle = wrap_sub(fig2_conclusion),
        caption  = paste0("가로선 = 중앙값(Median), 흰색 점 = 평균(Mean) | ", common_caption),
        x = "", y = "혈당 수치") +
   theme_minimal(base_size = 12) +
@@ -383,7 +389,7 @@ p2_mendeley_glu <- ggplot(mendeley_glu_df, aes(x = 당뇨여부, y = glucose, fi
         plot.subtitle   = element_text(face = "bold", color = "#1B365D", size = 10.5))
 
 print(p2_mendeley_glu)
-ggsave("results/plots/2_1_mendeley_glucose_boxplot.png", p2_mendeley_glu, width = 8, height = 5.2, dpi = 150)
+ggsave("results/plots/2_1_mendeley_glucose_boxplot.png", p2_mendeley_glu, width = 8, height = 5.2, dpi = 150, bg = "white")
 
 
 # 그림 3. [Mendeley] 당뇨 가족력(family_diabetes) 비교
@@ -402,7 +408,7 @@ p2_mendeley_fam <- ggplot(mendeley_fam_summary, aes(x = 가족력여부, y = 당
   ylim(0, max(mendeley_fam_summary$당뇨유병률) * 1.3) +
   scale_fill_manual(values = c("#76B7B2", "#F28E2B")) +
   labs(title    = "[Mendeley] 당뇨 가족력(family_diabetes) 여부에 따른 유병률(%) 비교",
-       subtitle = fig3_conclusion,
+       subtitle = wrap_sub(fig3_conclusion),
        caption  = common_caption,
        x = "", y = "당뇨 유병률 (%)") +
   theme_minimal(base_size = 12) +
@@ -410,7 +416,7 @@ p2_mendeley_fam <- ggplot(mendeley_fam_summary, aes(x = 가족력여부, y = 당
         plot.subtitle   = element_text(face = "bold", color = "#1B365D", size = 10.5))
 
 print(p2_mendeley_fam)
-ggsave("results/plots/2_2_mendeley_family_barplot.png", p2_mendeley_fam, width = 8, height = 5.2, dpi = 150)
+ggsave("results/plots/2_2_mendeley_family_barplot.png", p2_mendeley_fam, width = 8, height = 5.2, dpi = 150, bg = "white")
 
 
 # 그림 4. [Pima] 경구포도당(glucose_ogtt) 분포 비교 Boxplot
@@ -428,7 +434,7 @@ p3_pima <- ggplot(pima_plot_df, aes(x = 당뇨여부, y = glucose_ogtt, fill = �
   stat_summary(fun = mean, geom = "point", shape = 23, size = 3.5, fill = "white") +
   scale_fill_manual(values = c("#4E79A7", "#E15759")) +
   labs(title    = "[Pima] 당뇨 여부에 따른 경구포도당(glucose_ogtt) 분포 비교",
-       subtitle = fig4_conclusion,
+       subtitle = wrap_sub(fig4_conclusion),
        caption  = paste0("가로선 = 중앙값(Median), 흰색 점 = 평균(Mean) | ", common_caption),
        x = "", y = "혈당 수치 (mg/dL)") +
   theme_minimal(base_size = 12) +
@@ -436,7 +442,7 @@ p3_pima <- ggplot(pima_plot_df, aes(x = 당뇨여부, y = glucose_ogtt, fill = �
         plot.subtitle   = element_text(face = "bold", color = "#1B365D", size = 10.5))
 
 print(p3_pima)
-ggsave("results/plots/3_pima_glucose_boxplot.png", p3_pima, width = 8, height = 5.2, dpi = 150)
+ggsave("results/plots/3_pima_glucose_boxplot.png", p3_pima, width = 8, height = 5.2, dpi = 150, bg = "white")
 
 
 # ==============================================================================
@@ -484,7 +490,7 @@ p_anova <- ggplot(brfss_sub1, aes(x = factor(gen_hlth), y = bmi, fill = factor(g
   stat_summary(fun = mean, geom = "line", aes(group = 1), color = "#E15759", linewidth = 1) +
   scale_x_discrete(labels = c("1 (최상)", "2 (매우좋음)", "3 (좋음)", "4 (나쁨)", "5 (최악)")) +
   labs(title    = "[BRFSS] 주관적 건강상태(1~5단계)별 BMI 차이 (ANOVA & TukeyHSD)",
-       subtitle = fig5_conclusion,
+       subtitle = wrap_sub(fig5_conclusion),
        caption  = paste0("빨간 선 = 집단별 평균 추이 (n=", format(nrow(brfss_sub1), big.mark=","), ") | ", common_caption),
        x = "주관적 건강상태 (gen_hlth)", y = "BMI (kg/m²)") +
   theme_minimal(base_size = 12) +
@@ -492,7 +498,7 @@ p_anova <- ggplot(brfss_sub1, aes(x = factor(gen_hlth), y = bmi, fill = factor(g
         plot.subtitle   = element_text(face = "bold", color = "#1B365D", size = 10.5))
 
 print(p_anova)
-ggsave("results/plots/add1_brfss_anova_genhlth_bmi.png", p_anova, width = 8.5, height = 5.2, dpi = 150)
+ggsave("results/plots/add1_brfss_anova_genhlth_bmi.png", p_anova, width = 8.5, height = 5.2, dpi = 150, bg = "white")
 
 
 # ==============================================================================
@@ -529,14 +535,14 @@ p_trend <- ggplot(trend_tb, aes(x = age_group, y = 당뇨유병률)) +
   scale_x_continuous(breaks = 1:13) +
   ylim(0, max(trend_tb$당뇨유병률) * 1.15) +
   labs(title    = "[BRFSS] 연령 구간(1~13) 증가에 따른 당뇨 유병률(%) 추세",
-       subtitle = fig6_conclusion,
+       subtitle = wrap_sub(fig6_conclusion),
        caption  = paste0("n=", format(sum(trend_tb$전체인원), big.mark=","), " | ", common_caption),
        x = "연령 구간 (1: 18-24세 ~ 13: 80세 이상)", y = "당뇨 유병률 (%)") +
   theme_minimal(base_size = 12) +
   theme(plot.subtitle = element_text(face = "bold", color = "#1B365D", size = 10.5))
 
 print(p_trend)
-ggsave("results/plots/add2_brfss_age_trend.png", p_trend, width = 8.5, height = 5.2, dpi = 150)
+ggsave("results/plots/add2_brfss_age_trend.png", p_trend, width = 8.5, height = 5.2, dpi = 150, bg = "white")
 
 
 # ==============================================================================
@@ -593,7 +599,7 @@ p_inter <- ggplot(inter_or_df, aes(x = 연령대, y = BMI5증가당_당뇨가능
   geom_hline(yintercept = 1, linetype = "dashed", color = "gray50") +
   ylim(1.0, max(inter_or_df$신뢰구간_상한) * 1.12) +
   labs(title    = "[BRFSS] 연령대별 BMI 5 증가 시 당뇨 가능성 배수 비교 (성별 감안, 상호작용 검정)",
-       subtitle = fig7_conclusion,
+       subtitle = wrap_sub(fig7_conclusion),
        caption  = paste0("우도비 검정 이탈도 감소 = ", round(lrt_res$Deviance[2], 1),
                          " (n=", format(nrow(brfss_inter), big.mark=","), ") | ", common_caption),
        x = "연령대 구분", y = "BMI 5 증가 시 당뇨 가능성 배수 (성별 감안, 95% CI)") +
@@ -601,7 +607,7 @@ p_inter <- ggplot(inter_or_df, aes(x = 연령대, y = BMI5증가당_당뇨가능
   theme(plot.subtitle = element_text(face = "bold", color = "#1B365D", size = 10))
 
 print(p_inter)
-ggsave("results/plots/add4_brfss_bmi_age_interaction.png", p_inter, width = 8.5, height = 5.2, dpi = 150)
+ggsave("results/plots/add4_brfss_bmi_age_interaction.png", p_inter, width = 8.5, height = 5.2, dpi = 150, bg = "white")
 
 
 # ==============================================================================
