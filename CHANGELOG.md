@@ -175,3 +175,8 @@
 ## 2026-12-07 — 전처리 그림에서 common 제외
 
 - `R/plot_ready.R`, `docs/figures/ready_preprocessing.png`: 통계·모델링에서 쓰지 않는 `common_ready`를 그림(건수·양성률·결측)에서 뺌. `common_ready` 생성·DB 적재·테스트는 그대로.
+
+## 2026-12-07 — 그림 저장 위치 확인
+
+- 화면에만 그려지던 Pima 산점도 행렬(`chart.Correlation`)을 `results/plots/pima_scatter_matrix.png`로도 저장. 나머지 그림은 모두 `results/plots/`에 저장되고 있음을 확인.
+- `main.R`: 실행 끝에 `results/plots`, `results/tables`, `results/models`의 파일 수와 전체 경로 출력. README에 `results/`가 실행 시 저장소 루트 아래에 생긴다는 설명 추가.

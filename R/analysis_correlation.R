@@ -226,10 +226,13 @@ pheatmap(pima_cor_res$cor_spearman, display_numbers = TRUE, number_format = "%.2
          main = "Pima 변수 군집 히트맵 (Spearman)")
 dev.off()
 
-# Pima 연속형 핵심 5개 변수 산점도 행렬 즉시 출력
-# 산점도 행렬은 인슐린 결측 때문에 결측 없는 392명으로 그려진다 (화면 출력만, 파일 저장 없음)
+# Pima 연속형 핵심 5개 변수 산점도 행렬 (화면 출력 + 파일 저장)
+# 산점도 행렬은 인슐린 결측 때문에 결측 없는 392명으로 그려진다
 pima_core <- na.omit(pima[, c("glucose_ogtt", "bmi", "age_years", "pregnancies", "insulin_2h")])
 chart.Correlation(pima_core, histogram = TRUE, pch = "+")
+png("results/plots/pima_scatter_matrix.png", width = 1000, height = 900, res = 120)
+chart.Correlation(pima_core, histogram = TRUE, pch = "+")
+dev.off()
 
 print("=== [1-3. Pima] 당뇨와의 상관계수 순위 (pairwise) & VIF (724명 기준) ===")
 print(pima_cor_res$target_cor)

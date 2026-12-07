@@ -36,7 +36,7 @@ Rscript scripts/load_ready_mysql.R --check  # 적재 상태 검증
 Rscript tests/run_tests.R                   # 단위 테스트 + 분석본 검증 (main.R 실행 후)
 ```
 
-**분석·모델링 실행** — 기본은 공용 DB에서 읽고, `READY_FROM=csv`를 붙이면 `main.R`로 만든 개인 CSV를 쓴다. 결과 표는 `results/tables/`, 그림은 `results/plots/`, 모델링 최종 예측은 `results/models/`에 저장된다(Git 제외). 만들어지는 그림·표 전체와 발표용 표시는 [산출물 목록](docs/figures_index.md)에 있다.
+**분석·모델링 실행** — 기본은 공용 DB에서 읽고, `READY_FROM=csv`를 붙이면 `main.R`로 만든 개인 CSV를 쓴다. 결과 표는 `results/tables/`, 그림은 `results/plots/`, 모델링 최종 예측은 `results/models/`에 저장된다(Git 제외). `results/`는 Git에 올리지 않아 저장소에는 없고, 실행하면 **저장소 루트 아래에 자동으로 만들어진다** (RStudio에서는 `setwd("~/work/project-R_DB")` 후 실행). `main.R`은 끝에 세 폴더의 파일 수와 전체 경로를 출력한다. 만들어지는 그림·표 전체와 발표용 표시는 [산출물 목록](docs/figures_index.md)에 있다.
 
 | 환경변수 | 값 | 의미 |
 |---|---|---|
