@@ -105,9 +105,18 @@ project-R_DB/
 ├── data/processed/           생성 파일 (Git 제외)
 ├── results/                  분석 결과 표·그림 (Git 제외)
 ├── docs/                     가이드·변수 설명서·보고서·회의록, figures_index.md(산출물 목록)
-│   └── figures/              제출용 그림: 1_preprocessing, 2_eda, 3_hypothesis, 4_correlation, 5_modeling
+│   ├── figures/              제출용 그림: 1_preprocessing, 2_eda, 3_hypothesis, 4_correlation, 5_modeling
+│   └── reports/              담당별 보고서 3개 (통계분석·모델링·DB·통합)
 └── legacy/                   기존 18열 병합본 (현재 분석에는 사용하지 않음)
 ```
+
+## 제출물
+
+| 구분 | 위치 |
+|---|---|
+| 담당별 보고서 | [통계분석](docs/reports/stats_report.docx) · [모델링](docs/reports/modeling_report.docx) · [DB·통합](docs/reports/db_integration_report.docx) (docx) |
+| 결과 그림 | [docs/figures/](docs/figures) — `1_preprocessing` · `2_eda` · `3_hypothesis` · `4_correlation` · `5_modeling`, 그림별 설명은 [산출물 목록](docs/figures_index.md) |
+| 코드 | `main.R` 한 번으로 전처리 → 통계 → 모델링 전체 실행 (위 실행 방법) |
 
 ## 문서
 

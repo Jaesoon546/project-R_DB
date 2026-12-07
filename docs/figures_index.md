@@ -4,7 +4,7 @@
 그림은 `results/plots/`, 표는 `results/tables/`, 모델은 `results/models/`에 저장된다 (전처리 그림만 `docs/figures/`).
 `results/`는 Git에 올리지 않으므로, **제출용 그림은 `docs/figures/` 아래 파트별 폴더**(`1_preprocessing`, `2_eda`, `3_hypothesis`, `4_correlation`, `5_modeling`)에 모아 저장소에 넣었다.
 다시 실행한 뒤에는 `Rscript scripts/collect_figures.R`로 `results/plots/`의 그림을 같은 폴더 구조로 다시 복사한다.
-현재 폴더의 그림은 2026-12-07 개인 CSV 실행본이다. 트리 구조 그림 3개(`dt_01_baseline_tree`, `dt_02_cp0.001_tree`, `dt_final_tree`)와 `pima_scatter_matrix`는 이 실행 환경에 rpart.plot·PerformanceAnalytics가 없어 공용 서버 결과와 모양이 달라 넣지 않았다. 공용 서버에서 `collect_figures.R`을 실행하면 채워진다.
+현재 폴더의 그림은 2026-12-07 실행본이다. 가설검정 그림 4개(`1_`~`3_`)와 상관분석 그림 8개(corrplot·pheatmap·고상관 쌍·VIF 전후)는 공용 서버 실행본이고, 나머지는 같은 코드를 개인 CSV로 실행한 그림이다(결과 수치 동일). 트리 구조 그림 3개(`dt_01_baseline_tree`, `dt_02_cp0.001_tree`, `dt_final_tree`)와 `pima_scatter_matrix`는 이 실행 환경에 rpart.plot·PerformanceAnalytics가 없어 공용 서버 결과와 모양이 달라 넣지 않았다. 공용 서버에서 `collect_figures.R`을 실행하면 채워진다.
 
 **발표** 열: ★ = 발표 슬라이드에 바로 쓰기 좋은 그림, ☆ = 보조 슬라이드·부록용, 빈칸 = 확인용.
 그림 56개 + 전처리 1개, 표 44개 (2026-12-07 개인 CSV로 실행해 확인).
