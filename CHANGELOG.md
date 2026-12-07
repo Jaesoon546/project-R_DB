@@ -190,3 +190,9 @@
 
 - `data/raw/README.md` 추가: 원본 CSV 3개의 원 저작자, 배포 링크, DOI, 라이선스, 변경 여부, 미확인 항목.
 - README에 데이터 출처 표 추가, `docs/data_analysis.md`의 "라이선스 확인 필요" 문구를 확인 결과로 교체. DiaBD는 CC BY 4.0 확인, BRFSS 가공본(Kaggle)과 Pima의 재배포 조건은 미확인.
+
+## 2026-12-07 — 제출용 그림 파트별 폴더
+
+- `docs/figures/1_preprocessing`~`5_modeling`: 전체 실행(`RUN_ANALYSIS=1 RUN_MODELING=1 READY_FROM=csv`) 그림 53개(전처리 1 포함)를 파트별로 정리해 저장소에 포함. 이 실행의 Test 앙상블 ROC-AUC 0.833, PR-AUC 0.445, F1 0.479 (기존과 동일).
+- 트리 구조 그림 3개와 Pima 산점도 행렬은 실행 환경에 rpart.plot·PerformanceAnalytics가 없어 제외. 공용 서버에서 `scripts/collect_figures.R`로 채움.
+- `scripts/collect_figures.R`: `results/plots/` 그림을 파일 이름 규칙으로 파트별 폴더에 복사.

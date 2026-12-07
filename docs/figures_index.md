@@ -2,12 +2,14 @@
 
 `RUN_ANALYSIS=1 RUN_MODELING=1 Rscript main.R` 한 번으로 아래 파일이 모두 만들어진다.
 그림은 `results/plots/`, 표는 `results/tables/`, 모델은 `results/models/`에 저장된다 (전처리 그림만 `docs/figures/`).
-`results/`는 Git에 올리지 않으므로 공용 서버에서 실행한 뒤 그 폴더에서 가져간다.
+`results/`는 Git에 올리지 않으므로, **제출용 그림은 `docs/figures/` 아래 파트별 폴더**(`1_preprocessing`, `2_eda`, `3_hypothesis`, `4_correlation`, `5_modeling`)에 모아 저장소에 넣었다.
+다시 실행한 뒤에는 `Rscript scripts/collect_figures.R`로 `results/plots/`의 그림을 같은 폴더 구조로 다시 복사한다.
+현재 폴더의 그림은 2026-12-07 개인 CSV 실행본이다. 트리 구조 그림 3개(`dt_01_baseline_tree`, `dt_02_cp0.001_tree`, `dt_final_tree`)와 `pima_scatter_matrix`는 이 실행 환경에 rpart.plot·PerformanceAnalytics가 없어 공용 서버 결과와 모양이 달라 넣지 않았다. 공용 서버에서 `collect_figures.R`을 실행하면 채워진다.
 
 **발표** 열: ★ = 발표 슬라이드에 바로 쓰기 좋은 그림, ☆ = 보조 슬라이드·부록용, 빈칸 = 확인용.
 그림 56개 + 전처리 1개, 표 44개 (2026-12-07 개인 CSV로 실행해 확인).
 
-## 1. 전처리 (`R/prepare_ready.R`, `R/plot_ready.R`)
+## 1. 전처리 (`R/prepare_ready.R`, `R/plot_ready.R`) → `docs/figures/1_preprocessing/`
 
 | 파일 | 내용 | 발표 |
 |---|---|---|
@@ -15,7 +17,7 @@
 | `data/processed/ready/*.csv` | 분석본 4개 (BRFSS·Mendeley·Pima 학습/평가). 공용 DB 적재 원본 | |
 | `data/processed/ready/codebook.md`, `preprocessing_report.md` | 변수 설명서, 전처리 점검 보고서 | |
 
-## 2. EDA — 통계 v1 (`R/analysis_descriptive.R`)
+## 2. EDA — 통계 v1 (`R/analysis_descriptive.R`) → `docs/figures/2_eda/`
 
 | 파일 | 내용 | 발표 |
 |---|---|---|
@@ -35,7 +37,7 @@
 | `brfss_binary_diff.csv` | BRFSS 이진 위험요인별 당뇨 비율 차이 (덤벨 그림 원자료) | |
 | `mendeley_binary_rate_ci.csv` | Mendeley 이진 요인별 당뇨 비율·신뢰구간 | |
 
-## 3. 가설검정 — 통계 v2 (`R/analysis_hypothesis.R`)
+## 3. 가설검정 — 통계 v2 (`R/analysis_hypothesis.R`) → `docs/figures/3_hypothesis/`
 
 | 파일 | 내용 | 발표 |
 |---|---|---|
@@ -53,7 +55,7 @@
 | `brfss_age_trend_summary.csv` | 연령 구간별 유병률 (추세 그림 원자료) | |
 | `brfss_bmi_age_interaction.csv` | 연령대별 BMI 효과 (상호작용 그림 원자료) | |
 
-## 4. 상관분석·다중공선성 — 통계 v3 (`R/analysis_correlation.R`)
+## 4. 상관분석·다중공선성 — 통계 v3 (`R/analysis_correlation.R`) → `docs/figures/4_correlation/`
 
 | 파일 | 내용 | 발표 |
 |---|---|---|
@@ -71,7 +73,7 @@
 | `brfss_cor_vs_model_crosscheck.csv` | 상관 결과와 모델 계수 방향 대조 | ☆ 표 |
 | `cor_final_summary_sentences.csv` | 상관분석 결론 문장 모음 (발표 문구로 활용) | ★ 문구 |
 
-## 5. 모델링 (`R/modeling_*.R`)
+## 5. 모델링 (`R/modeling_*.R`) → `docs/figures/5_modeling/`
 
 ### 로지스틱 회귀 (LR)
 | 파일 | 내용 | 발표 |
