@@ -183,5 +183,5 @@
 
 ## 2026-12-07 — 공용 서버 실행 환경 기록
 
-- `docs/session_info.txt`: 공용 서버에서 `Rscript scripts/session_info.R`로 기록한 환경(R 4.6.2, 패키지 버전)으로 교체. 옛 gbm·pROC 줄 제거.
+- `docs/session_info.txt`: 공용 서버에서 `Rscript scripts/session_info.R`로 기록한 환경(R 4.6.2, requirements.txt 패키지 14개 버전)으로 교체. 옛 gbm·pROC 줄 제거.
 - `docs/preprocessing_report.md`: 검증 환경 R 버전을 4.6.2(공용 서버)로 맞춤.
