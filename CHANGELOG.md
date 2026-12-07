@@ -102,3 +102,13 @@
 - `R/modeling.R`: 팀 정리본(실행 오류·중복 정리) 기반으로 RF, prior 보정 트리, GBM·앙상블, 재현율 80% 비교표, 보정 곡선, Test 최종 평가 추가. 패키지 자동 설치 제거, PRROC 대신 `R/metrics.R`의 `pr_auc()`.
 - 공통 함수 `R/stats_utils.R`, `R/metrics.R`와 단위 테스트(`test-stats_utils.R`, `test-metrics.R`). 전체 테스트 30개.
 - `install_packages.R`에 caret, pROC, gbm, dplyr, tidyr 추가.
+
+## 2026-12-07 — 통계분석 파트 v1~v3 (통계 담당 최종본)
+
+- 통계 v1 `R/analysis_descriptive.R`(EDA), v2 `R/analysis_hypothesis.R`(가설검정)를 통계 담당 업로드 파일로 교체. 이전 리뷰 반영본은 PR #2 기록에 남음.
+- v2 이진 변수 결론 문장 조건의 `&&` → `&` (R 4.3 이상에서 실행 오류, 이전 버전에서는 첫 행 값만 적용).
+- 통계 v3 `R/analysis_correlation.R`(상관분석·다중공선성) 추가. 진행 중이며 파일 안 `[보완 1~3]`은 통계 담당이 마무리 때 반영.
+- `main.R`: `RUN_ANALYSIS=1`이면 전처리 뒤 v1 → v2 → v3 순서로 실행. `READY_FROM=csv`로 개인 CSV 사용.
+- `config/db_connect.R`: `read_ready()`의 `from`을 생략하면 `READY_FROM` 환경변수(기본 db)를 따름.
+- `install_packages.R`에 corrplot, pheatmap, car, PerformanceAnalytics 추가.
+- 확인: R 4.3.3에서 `RUN_ANALYSIS=1 READY_FROM=csv Rscript main.R` 전체 실행 성공(약 1분, 표 25개·그림 15개). 공용 DB 경로는 미검증.

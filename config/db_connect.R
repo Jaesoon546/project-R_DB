@@ -25,10 +25,11 @@ connect_db <- function() {
                  load_data_local_infile = FALSE)
 }
 
-read_ready <- function(table = "brfss_ready", from = c("db", "csv"),
+# from을 생략하면 환경변수 READY_FROM(기본 "db")을 따른다. 예: READY_FROM=csv Rscript R/analysis_correlation.R
+read_ready <- function(table = "brfss_ready", from = Sys.getenv("READY_FROM", "db"),
                        csv_dir = file.path("data", "processed", "ready")) {
   table <- match.arg(table, READY_TABLES)
-  from <- match.arg(from)
+  from <- match.arg(from, c("db", "csv"))
   if (from == "csv") {
     path <- file.path(csv_dir, paste0(table, ".csv"))
     if (!file.exists(path)) stop("CSV가 없습니다: ", path, ". Rscript R/prepare_ready.R를 먼저 실행하세요.")
