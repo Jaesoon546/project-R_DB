@@ -4,7 +4,8 @@
 #         또는 RUN_ANALYSIS=1 Rscript main.R 로 v1 → v2 → v3 한 번에 실행
 #   입력: 공용 DB(또는 data/processed/ready/)의 분석본 brfss_ready · mendeley_ready · pima_ready
 #   출력: results/tables/*_summary_by_diabetes.csv, *_age_diabetes_rate.csv,
-#         brfss_binary_diff.csv, mendeley_binary_rate_ci.csv (그림은 화면 출력만, 파일 저장 없음)
+#         brfss_binary_diff.csv, mendeley_binary_rate_ci.csv
+#         그림: results/plots/eda_*.png 11개 (화면 출력 + 파일 저장, save_plot())
 #   흐름: 데이터셋마다 ① 구조·타깃 분포 → ② 당뇨 여부별 요약표 → ③ BMI 분포
 #         → ④ 연령대별 당뇨 비율 → ⑤ 이진 위험요인별 당뇨 비율 → ⑥ 혈당 분포(DiaBD·Pima)
 #   해석 주의: 단면 관찰 자료라 모든 차이는 인과가 아닌 '연관성'이다.
@@ -25,6 +26,14 @@ library(tidyr)
 
 # 결과 폴더가 없으면 만든다 (results/는 Git에 올리지 않음)
 dir.create("results/tables", recursive = TRUE, showWarnings = FALSE)
+dir.create("results/plots", recursive = TRUE, showWarnings = FALSE)
+
+# 그림을 화면(Plots 창)에 보여 주고 results/plots/에 PNG로 저장한다
+#   발표 자료에 바로 쓰도록 흰 배경, 300dpi로 저장. 파일 이름은 eda_데이터셋_번호_내용.png
+save_plot <- function(p, file, width = 8, height = 6) {
+  print(p)
+  ggsave(file.path("results/plots", file), p, width = width, height = height, dpi = 300, bg = "white")
+}
 
 
 # ==============================================================================
@@ -71,7 +80,7 @@ brfss_bmi_stat <- brfss %>%
   group_by(diabetes) %>%
   summarise(n = n(), med = median(bmi), iqr = IQR(bmi), .groups = "drop")
 
-brfss %>%
+p_brfss_1_bmi <- brfss %>%
   filter(!is.na(bmi)) %>%
   mutate(당뇨여부 = factor(diabetes, levels = c(0, 1),
                        labels = c("당뇨 없음(0)", "당뇨 있음(1)"))) %>%
@@ -91,6 +100,7 @@ brfss %>%
   ) +
   theme_minimal() +
   theme(legend.position = "none")
+save_plot(p_brfss_1_bmi, "eda_brfss_1_bmi.png", width = 8, height = 6)
 
 # 4) 시각화 B: 연령대 및 성별에 따른 당뇨 진단 비율
 # BRFSS age_group은 1~13 코드 → 실제 연령 구간 라벨로 바꿔 표·그림에 사용
@@ -108,7 +118,7 @@ brfss_age_table <- brfss %>%
   )
 write.csv(brfss_age_table, "results/tables/brfss_age_diabetes_rate.csv", row.names = FALSE)
 
-brfss %>%
+p_brfss_2_age_sex <- brfss %>%
   mutate(
     연령대 = factor(age_group, levels = 1:13, labels = age_labels_brfss),
     성별 = factor(sex, levels = c(0, 1), labels = c("여성", "남성"))
@@ -141,6 +151,7 @@ brfss %>%
   ) +
   theme_minimal() +
   theme(axis.text.x = element_text(angle = 35, hjust = 1))
+save_plot(p_brfss_2_age_sex, "eda_brfss_2_age_sex.png", width = 10, height = 6)
 
 # 5) 시각화 C [발표용 핵심]: 주요 건강·생활습관 지표별 당뇨 비율 차이 (덤벨 차트)
 # 덤벨 차트: 지표마다 '미해당(0)'과 '해당(1)' 집단의 당뇨 비율을 두 점으로 찍고 선으로 이어
@@ -182,7 +193,7 @@ brfss_bin_long <- brfss_bin_summary %>%
   pivot_longer(cols = c(상태_0, 상태_1), names_to = "상태", values_to = "당뇨비율") %>%
   mutate(상태라벨 = ifelse(상태 == "상태_1", "해당(1)", "미해당(0)"))
 
-ggplot() +
+p_brfss_3_risk_dumbbell <- ggplot() +
   geom_segment(data = brfss_bin_summary,
                aes(x = 상태_0, xend = 상태_1, y = 지표한글, yend = 지표한글),
                color = "grey65", linewidth = 1.2) +
@@ -201,6 +212,7 @@ ggplot() +
     caption = "※ 주의: 단일 시점 설문 집계로 인과관계를 의미하지 않음(예: 과음의 음(-)의 차이는 진단 후 금주 영향 가능성 포함)"
   ) +
   theme_minimal()
+save_plot(p_brfss_3_risk_dumbbell, "eda_brfss_3_risk_dumbbell.png", width = 10, height = 7)
 
 
 # ==============================================================================
@@ -242,7 +254,7 @@ print(mendeley_desc, n = 20)
 write.csv(mendeley_desc, "results/tables/mendeley_summary_by_diabetes.csv", row.names = FALSE)
 
 # 3) 시각화 A: 당뇨 여부별 BMI 분포 비교
-mendeley %>%
+p_mendeley_1_bmi <- mendeley %>%
   filter(!is.na(bmi)) %>%
   mutate(당뇨여부 = factor(diabetes, levels = c(0, 1),
                        labels = c("당뇨 없음(0)", "당뇨 있음(1)"))) %>%
@@ -255,6 +267,7 @@ mendeley %>%
   ) +
   theme_minimal() +
   theme(legend.position = "none")
+save_plot(p_mendeley_1_bmi, "eda_mendeley_1_bmi.png", width = 8, height = 6)
 
 # 4) 시각화 B: 연령대 구간별 당뇨 비율
 mendeley_age_table <- mendeley %>%
@@ -275,7 +288,7 @@ mendeley_age_table <- mendeley %>%
   )
 write.csv(mendeley_age_table, "results/tables/mendeley_age_diabetes_rate.csv", row.names = FALSE)
 
-ggplot(mendeley_age_table, aes(x = 연령대구간, y = 당뇨비율, group = 1)) +
+p_mendeley_2_age <- ggplot(mendeley_age_table, aes(x = 연령대구간, y = 당뇨비율, group = 1)) +
   geom_line(linewidth = 1) +
   geom_point(size = 2.5) +
   geom_text(aes(label = paste0(당뇨비율, "%\n(n=", 유효응답자수, ")")), vjust = -0.6, size = 3.2) +
@@ -286,6 +299,7 @@ ggplot(mendeley_age_table, aes(x = 연령대구간, y = 당뇨비율, group = 1)
     y = "당뇨 비율 (%)"
   ) +
   theme_minimal()
+save_plot(p_mendeley_2_age, "eda_mendeley_2_age.png", width = 8, height = 6)
 
 # 5) 시각화 C [발표용 핵심]: 가족력·기저질환·성별 지표별 당뇨 비율 및 95% 신뢰구간
 # DiaBD는 BRFSS보다 표본이 작아(5,288명, 당뇨 342명) 집단별 비율의 불확실성이 크다
@@ -329,7 +343,7 @@ mendeley_bin_summary <- mendeley %>%
 
 write.csv(mendeley_bin_summary, "results/tables/mendeley_binary_rate_ci.csv", row.names = FALSE)
 
-mendeley_bin_summary %>%
+p_mendeley_3_risk_ci <- mendeley_bin_summary %>%
   mutate(색상그룹 = paste(지표한글, 상태라벨, sep = "_")) %>%
   ggplot(aes(x = 지표한글, y = 당뇨비율, fill = 색상그룹)) +
   geom_col(position = position_dodge(width = 0.8), width = 0.72) +
@@ -363,10 +377,11 @@ mendeley_bin_summary %>%
     y = "당뇨 비율 (%)"
   ) +
   theme_minimal()
+save_plot(p_mendeley_3_risk_ci, "eda_mendeley_3_risk_ci.png", width = 10, height = 7)
 
 # 6) 추가 시각화 D: 무작위 혈당 검사(glucose) 분포 비교
 #   DiaBD glucose는 공복 여부를 가리지 않은 무작위 1회 측정(mmol/L)이라 Pima의 2시간 부하검사 혈당과 단위·의미가 다르다
-mendeley %>%
+p_mendeley_4_glucose <- mendeley %>%
   filter(!is.na(glucose)) %>%
   mutate(당뇨여부 = factor(diabetes, levels = c(0, 1),
                        labels = c("당뇨 없음(0)", "당뇨 있음(1)"))) %>%
@@ -379,6 +394,7 @@ mendeley %>%
   ) +
   theme_minimal() +
   theme(legend.position = "none")
+save_plot(p_mendeley_4_glucose, "eda_mendeley_4_glucose.png", width = 8, height = 6)
 
 
 # ==============================================================================
@@ -415,7 +431,7 @@ print(pima_desc, n = 20)
 write.csv(pima_desc, "results/tables/pima_summary_by_diabetes.csv", row.names = FALSE)
 
 # 3) 시각화 A: 당뇨 여부별 BMI 분포 비교
-pima %>%
+p_pima_1_bmi <- pima %>%
   filter(!is.na(bmi)) %>%
   mutate(당뇨여부 = factor(diabetes, levels = c(0, 1),
                        labels = c("당뇨 없음(0)", "당뇨 있음(1)"))) %>%
@@ -428,6 +444,7 @@ pima %>%
   ) +
   theme_minimal() +
   theme(legend.position = "none")
+save_plot(p_pima_1_bmi, "eda_pima_1_bmi.png", width = 8, height = 6)
 
 # 4) 시각화 B: 연령대 구간별 당뇨 비율
 pima_age_table <- pima %>%
@@ -448,7 +465,7 @@ pima_age_table <- pima %>%
   )
 write.csv(pima_age_table, "results/tables/pima_age_diabetes_rate.csv", row.names = FALSE)
 
-ggplot(pima_age_table, aes(x = 연령대구간, y = 당뇨비율, group = 1)) +
+p_pima_2_age <- ggplot(pima_age_table, aes(x = 연령대구간, y = 당뇨비율, group = 1)) +
   geom_line(linewidth = 1) +
   geom_point(size = 2.5) +
   geom_text(aes(label = paste0(당뇨비율, "%\n(n=", 유효응답자수, ")")), vjust = -0.6, size = 3.2) +
@@ -460,6 +477,7 @@ ggplot(pima_age_table, aes(x = 연령대구간, y = 당뇨비율, group = 1)) +
     y = "당뇨 비율 (%)"
   ) +
   theme_minimal()
+save_plot(p_pima_2_age, "eda_pima_2_age.png", width = 8, height = 6)
 
 # 5) 시각화 C: 주요 임상·가족력 지표 분포 비교
 other_vars_pima <- c("insulin_2h", "diastolic_bp", "pregnancies", "diabetes_pedigree")
@@ -471,7 +489,7 @@ pima_facet_labels <- c(
   "diabetes_pedigree" = "당뇨 가족력 점수 (연속형, n=768)"
 )
 
-pima %>%
+p_pima_3_clinical <- pima %>%
   dplyr::select(diabetes, all_of(other_vars_pima)) %>%
   pivot_longer(-diabetes, names_to = "지표", values_to = "값") %>%
   filter(!is.na(값)) %>%
@@ -490,6 +508,7 @@ pima %>%
   ) +
   theme_minimal() +
   theme(legend.position = "none")
+save_plot(p_pima_3_clinical, "eda_pima_3_clinical.png", width = 10, height = 7)
 
 # 6) 추가 시각화 D [Pima 발표용 후보]: 2시간 경구당부하 혈당 분포 비교
 pima_glu_stat <- pima %>%
@@ -497,7 +516,7 @@ pima_glu_stat <- pima %>%
   group_by(diabetes) %>%
   summarise(n = n(), med = median(glucose_ogtt), iqr = IQR(glucose_ogtt), .groups = "drop")
 
-pima %>%
+p_pima_4_glucose_ogtt <- pima %>%
   filter(!is.na(glucose_ogtt)) %>%
   mutate(당뇨여부 = factor(diabetes, levels = c(0, 1),
                        labels = c("당뇨 없음(0)", "당뇨 있음(1)"))) %>%
@@ -513,3 +532,4 @@ pima %>%
   ) +
   theme_minimal() +
   theme(legend.position = "none")
+save_plot(p_pima_4_glucose_ogtt, "eda_pima_4_glucose_ogtt.png", width = 8, height = 6)
