@@ -217,7 +217,7 @@ analyze_binary_practical <- function(df, bin_vars, dataset_name, control_vars = 
       out_df$단변량_p_BH >= 0.05,
       paste0(out_df$변수, "는 다중검정 보정 후 유의하지 않음 (p = ", round(out_df$단변량_p, 3), " → BH ", round(out_df$단변량_p_BH, 3), ", ", out_df$데이터셋, ", n=", out_df$전체_n, ")"),
       ifelse(
-        !is.na(out_df$보정_p) && out_df$보정_p >= 0.05,
+        !is.na(out_df$보정_p) & out_df$보정_p >= 0.05,
         paste0(out_df$변수, "는 단변량에서는 유의했으나 연령·성별 보정 후 유의성 소실 (보정 p = ", round(out_df$보정_p, 3), ", ", out_df$데이터셋, ")"),
         paste0(out_df$변수, " 해당 시 연령·성별 보정 후에도 당뇨 오즈 ",
                ifelse(!is.na(out_df$보정OR_숫자), paste0(out_df$보정OR_숫자, "배"), out_df$단변량_OR),
