@@ -146,3 +146,9 @@
 - 중복 코드(패키지·데이터·factor 변환·그룹 분할·평가 함수·임계값 탐색·비교 그림)를 `R/modeling_common.R`로 분리. 평가는 `R/metrics.R`를 사용해 pROC·PRROC·gbm 의존성 제거.
 - 새 R 세션 실행 오류 수정: 평가 함수 정의 순서, 미정의 객체, LR-03·임계값 블록 중복, DT-01·02 평가 누락, RF-05 후보 미정의, 앙상블 입력 확률 미정의, 결과 폴더.
 - `main.R`에 `RUN_MODELING=1` 추가 (LR → DT → RF → 앙상블·Test 최종 평가). 공통 함수 단위 테스트 5개 추가.
+
+## 2026-12-07 — 모델링 시각화·Test 최종 평가 정리
+
+- 모델 담당 최종 평가 코드를 `R/modeling_visualization.R`로 등록 (모델별 개발 과정 그림, TEST-01~03, Validation vs Test).
+- 팀 최종안에 맞춰 최종 앙상블을 LR + RF(F1 최대 임계값)로 변경. PR #8에서 추가했던 LR + DT + RF 최종 앙상블·ENS-03은 삭제.
+- 그림 함수 2개는 공통 파일 함수(`plot_model_steps`, `plot_metric_lines`)로 대체, 저장 위치 `results/plots/model_*.png`. Test 예측은 각 모델이 저장한 `results/models/*_final.rds` 사용.

@@ -199,6 +199,35 @@ plot_threshold <- function(sweep, picks, title) {
     theme_minimal(base_size = 12) + theme(legend.position = "bottom")
 }
 
+# 모델 단계별 비교 선그래프 (x = 모델·단계, 색 = 지표). plot_metric_lines와 축이 반대인 그림
+plot_model_steps <- function(results, title, subtitle = NULL,
+                             metrics = c("ROC_AUC", "PR_AUC", "F1", "Recall", "Precision")) {
+  ggplot(to_long(results, "Model", metrics), aes(Label, Score, color = Metric, group = Metric)) +
+    geom_line(linewidth = 1.1) + geom_point(size = 2.5) +
+    scale_color_manual(values = c(ROC_AUC = "#4682B4", PR_AUC = "#2E8B57", F1 = "#FF8C00",
+                                  Recall = "#DC143C", Precision = "#9370DB")) +
+    scale_y_continuous(breaks = seq(0, 1, by = 0.1)) +
+    coord_cartesian(ylim = c(0, 1)) +
+    labs(title = title, subtitle = subtitle, x = NULL, y = "Score", color = NULL) +
+    theme_minimal(base_size = 12) +
+    theme(plot.title = element_text(face = "bold"), axis.text.x = element_text(face = "bold"),
+          legend.position = "bottom", panel.grid.minor = element_blank())
+}
+
+# 각 모델 파일이 저장한 최종 결과(results/models/<이름>_final.rds) 불러오기
+# 목록: name(모델명), threshold(선정 임계값), valid_prob, test_prob
+load_finals <- function(keys) {
+  files <- setNames(file.path(MODEL_DIR, paste0(tolower(keys), "_final.rds")), keys)
+  missing <- files[!file.exists(files)]
+  if (length(missing)) {
+    stop("먼저 실행할 파일이 있습니다: ", paste(missing, collapse = ", "),
+         "\n  → main.R(RUN_MODELING=1)이나 앞 단계 모델 파일을 먼저 실행하세요.")
+  }
+  finals <- lapply(files, readRDS)
+  for (m in finals) stopifnot(length(m$valid_prob) == nrow(validDF), length(m$test_prob) == nrow(test))
+  finals
+}
+
 # 주요 열만 골라 출력
 show <- function(results, extra = NULL) {
   print(results[intersect(c("Experiment", "Model", extra, "Threshold", METRICS), names(results))],
