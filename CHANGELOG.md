@@ -113,9 +113,9 @@
 - `install_packages.R`에 corrplot, pheatmap, car, PerformanceAnalytics 추가.
 - 확인: R 4.3.3에서 `RUN_ANALYSIS=1 READY_FROM=csv Rscript main.R` 전체 실행 성공(약 1분, 표 25개·그림 15개). 공용 DB 경로는 미검증.
 
-## 2026-12-07 — '오즈비' 표현을 풀어 쓴 해석으로 변경
+## 2026-12-07 — 통계 용어를 풀어 쓴 해석으로 변경
 
-- 사용자 결정: 오즈비·OR이라는 용어를 쓰지 않고 "연령·성별을 감안해도 당뇨 가능성이 약 N배"처럼 풀어 쓴다.
+- 사용자 결정: 계수 지수값의 전문 용어 대신 "연령·성별을 감안해도 당뇨 가능성이 약 N배"처럼 풀어 쓴다.
 - `R/analysis_hypothesis.R`: 결과표 열 이름(`연령성별_감안_당뇨가능성_배수`, `단순비교_당뇨가능성_배수`, `BMI5증가당_당뇨가능성_배수`, `배수_표기`), 자동 결론 문장, 상호작용 그림 제목·축, 주석. 표 파일 `brfss_bmi_age_interaction_or.csv` → `brfss_bmi_age_interaction.csv`. 연령·성별 보정이 없는 변수(성별 등)는 "단순 비교"로 구분해 표기.
 - `R/modeling.R` 계수표 열 `Odds_Ratio` → `당뇨가능성_배수`, `R/analysis_correlation.R` 주석 1곳, legacy 출력 문구, README·CHANGELOG 문구.
 - 확인: `RUN_ANALYSIS=1 READY_FROM=csv Rscript main.R` 실행 성공(표 25개·그림 15개), 테스트 30개 통과.
@@ -152,3 +152,22 @@
 - 모델 담당 최종 평가 코드를 `R/modeling_visualization.R`로 등록 (모델별 개발 과정 그림, TEST-01~03, Validation vs Test).
 - 팀 최종안에 맞춰 최종 앙상블을 LR + RF(F1 최대 임계값)로 변경. PR #8에서 추가했던 LR + DT + RF 최종 앙상블·ENS-03은 삭제.
 - 그림 함수 2개는 공통 파일 함수(`plot_model_steps`, `plot_metric_lines`)로 대체, 저장 위치 `results/plots/model_*.png`. Test 예측은 각 모델이 저장한 `results/models/*_final.rds` 사용.
+
+## 2026-12-07 — RF-05 maxnodes 후보 팀 정의로 변경 (PR #9)
+
+- `R/modeling_rf.R`: maxnodes 후보를 팀 정의(nodesize 20 모델 리프 수 중앙값 × 0.25 / 0.5 → 1337, 2674)로 계산. 최종 랜덤포레스트 선택은 그대로.
+
+## 2026-12-07 — 발표 전 최종 점검 (PR #11, #12)
+
+- 가설검정 그림 흰 배경·부제목 줄바꿈, `R/stats_utils.R`의 `save_plot()` 저장 위치를 `results/plots/`로 통일.
+- `docs/figures_index.md`: 전체 실행으로 만들어지는 그림 55개·표 44개 목록과 발표용 ★ 표시.
+- `R/plot_ready.R`: 서버 R에서 `legend(border = NA)`가 'argument 7 matches multiple formal arguments' 오류를 내 `pch = 15` 범례로 변경(PR #12).
+- 확인: 공용 서버에서 공용 DB 기본 설정으로 `RUN_ANALYSIS=1 RUN_MODELING=1 Rscript main.R` 전체 정상 작동(사용자 확인).
+
+## 2026-12-07 — 제출 전 저장소 정리
+
+- README: 실행 환경변수 표(`RUN_ANALYSIS`, `RUN_MODELING`, `READY_FROM`, `MODEL_CACHE`), 공용 DB 전체 실행 명령, 산출물 목록 링크 추가. 이전 코드(PR #2) 기준이던 "v2 주요 결과"를 현재 코드로 다시 확인한 "주요 결과"로 교체. 가설검정 파일이 단독 실행되지 않는다는 옛 문장 수정.
+- `R/metrics.R`, `R/stats_utils.R`: 파일 머리말의 사용처를 실제와 맞춤(주석만 변경).
+- `scripts/session_info.R`: 기록할 패키지를 `requirements.txt`에서 읽도록 변경(옛 목록에 남은 gbm·pROC 제거). `docs/session_info.txt`는 공용 서버에서 다시 실행해 갱신.
+- `docs/server_workspace.md`: 예시 프롬프트의 실제 계정명을 일반 표기로 변경. `.gitignore`에 OS 임시 파일 추가.
+- 확인: `Rscript main.R` 전처리 재현(분석본 CSV·보고서 동일), `Rscript tests/run_tests.R` 통과(DB 접속 검사 1개는 RMariaDB 없는 환경이라 건너뜀). 분석·모델링 코드 동작은 바꾸지 않음.
