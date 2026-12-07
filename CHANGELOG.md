@@ -139,3 +139,10 @@
 - `R/analysis_hypothesis.R`: `library(dplyr)`, `library(ggplot2)`를 직접 불러와 `Rscript R/analysis_hypothesis.R` 단독 실행 시 멈추지 않음.
 - `R/analysis_correlation.R`: 고상관 쌍 그림 부제목을 실제로 뽑힌 쌍(|ρ| ≥ 0.7)에서 자동 생성(가족력 당뇨-고혈압 0.97 등 이전 문장에 없던 쌍 반영), ρ 라벨·부제목 잘림 수정. 키·몸무게 제거 전후 VIF 그림 부제목도 결과의 최대 VIF로 생성.
 - 확인: `RUN_ANALYSIS=1 READY_FROM=csv Rscript main.R` 성공(표 29개·그림 28개), 세 파일 각각 단독 실행 성공, 테스트 32개 통과.
+
+## 2026-12-07 — 모델링 파트 4개 파일 정리
+
+- 모델 담당 최종본(로지스틱·의사결정트리·랜덤포레스트·앙상블)을 `R/modeling_logistic.R`, `modeling_tree.R`, `modeling_rf.R`, `modeling_ensemble.R`로 등록하고 이전 `R/modeling.R`(PR #2)를 대체.
+- 중복 코드(패키지·데이터·factor 변환·그룹 분할·평가 함수·임계값 탐색·비교 그림)를 `R/modeling_common.R`로 분리. 평가는 `R/metrics.R`를 사용해 pROC·PRROC·gbm 의존성 제거.
+- 새 R 세션 실행 오류 수정: 평가 함수 정의 순서, 미정의 객체, LR-03·임계값 블록 중복, DT-01·02 평가 누락, RF-05 후보 미정의, 앙상블 입력 확률 미정의, 결과 폴더.
+- `main.R`에 `RUN_MODELING=1` 추가 (LR → DT → RF → 앙상블·Test 최종 평가). 공통 함수 단위 테스트 5개 추가.

@@ -9,6 +9,11 @@
 #   RUN_ANALYSIS=1 Rscript main.R                  분석은 공용 DB에서 읽음
 #   RUN_ANALYSIS=1 READY_FROM=csv Rscript main.R   방금 만든 개인 CSV로 분석
 #   결과: results/tables/*.csv, results/plots/*.png (Git 제외)
+#
+# 모델링(LR → 의사결정트리 → 랜덤포레스트 → 앙상블·Test 최종 평가)은 RUN_MODELING=1을 붙인다.
+#   RUN_MODELING=1 READY_FROM=csv Rscript main.R                  전처리 → 모델링
+#   RUN_ANALYSIS=1 RUN_MODELING=1 READY_FROM=csv Rscript main.R   전처리 → 통계 → 모델링
+#   처음 약 8분(랜덤포레스트 학습), 이후 results/models/cache/를 재사용해 약 1분. 다시 학습: MODEL_CACHE=0
 
 if (!file.exists("R/prepare_ready.R")) stop("저장소 루트에서 실행하세요.")
 
@@ -32,14 +37,33 @@ run_step("R/prepare_ready.R")
 run_step("R/plot_ready.R")
 message("완료. 분석본은 data/processed/ready/ 에 있습니다.")
 
-if (identical(Sys.getenv("RUN_ANALYSIS"), "1")) {
+run_analysis <- identical(Sys.getenv("RUN_ANALYSIS"), "1")
+run_modeling <- identical(Sys.getenv("RUN_MODELING"), "1")
+if (run_analysis || run_modeling) {
   # Rscript로 실행하면 화면에 그리는 그림(print)은 작업 폴더의 Rplots.pdf에 모인다.
   # requirements.txt의 패키지를 확인(없으면 설치)하고 모두 불러온다
   options(load_requirements = TRUE)
   source("install_packages.R", encoding = "UTF-8")
+}
+
+if (run_analysis) {
   analysis_steps <- c("R/analysis_descriptive.R",   # v1 EDA
                       "R/analysis_hypothesis.R",    # v2 가설검정
                       "R/analysis_correlation.R")   # v3 상관분석·다중공선성
   for (path in analysis_steps) run_step(path)
   message("통계분석 완료. 결과는 results/tables/, results/plots/ 에 있습니다.")
+}
+
+if (run_modeling) {
+  # 공통 준비(데이터·분할·함수)를 한 번만 읽고, 네 모델 파일이 같은 환경을 이어서 쓴다
+  modeling_env <- new.env()
+  modeling_steps <- c("R/modeling_common.R",     # 공통: 데이터·Fit/Validation 분할·평가 함수
+                      "R/modeling_logistic.R",   # LR-01 ~ LR-05
+                      "R/modeling_tree.R",       # DT-01 ~ DT-08
+                      "R/modeling_rf.R",         # RF-01 ~ RF-06
+                      "R/modeling_ensemble.R")   # ENS-01 ~ ENS-03, Test 최종 평가
+  for (path in modeling_steps) {
+    message("== ", path)
+    source(path, local = modeling_env, encoding = "UTF-8")
+  }
 }

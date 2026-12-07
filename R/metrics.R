@@ -1,4 +1,4 @@
-# 평가 지표와 효과크기 함수 (analysis.R, modeling.R가 사용, tests/testthat/test-metrics.R에서 검증)
+# 평가 지표와 효과크기 함수 (analysis.R, modeling_common.R가 사용, tests/testthat/test-metrics.R에서 검증)
 # 기본 R만 사용한다. y는 0/1 정수(1 = 양성), score는 양성일 확률이나 점수.
 
 check_binary <- function(y, score = NULL) {

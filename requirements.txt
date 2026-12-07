@@ -12,13 +12,11 @@ pheatmap              # 군집 히트맵
 car                   # 다중공선성 VIF
 PerformanceAnalytics  # 산점도 행렬 chart.Correlation
 
-# 모델링 (R/modeling.R)
+# 모델링 (R/modeling_*.R). ROC-AUC·PR-AUC는 R/metrics.R로 계산해 pROC·PRROC는 쓰지 않는다
 rpart                 # 의사결정트리
-rpart.plot            # 의사결정트리 그림
+rpart.plot            # 의사결정트리 그림 (없으면 기본 plot으로 대신 그림)
 randomForest          # 랜덤포레스트
-gbm                   # 그래디언트 부스팅
-caret                 # 그룹 분할·혼동행렬
-pROC                  # ROC-AUC
+caret                 # Fit/Validation 그룹 층화 분할 (createDataPartition)
 
 # 단위 테스트 (tests/run_tests.R)
 testthat
